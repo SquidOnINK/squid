@@ -40,7 +40,7 @@ BIOS.forEach((b, i) => console.log('bio', i + 1, len(b)));
 console.log('dex', len(DEX));
 if (process.argv.includes('--md')) {
   const box = (s) => '```\n' + s + '\n```';
-  const md = `# SQUID ($SQUID) — X kit\n\nDomain: ${U} · launch rate assumed 0.3% per 8h epoch (2,558% APY). If you deploy with another rate, tell me and I'll redo the numbers.\n\n## Bios\n\n${BIOS.map(box).join('\n\n')}\n\n## DexScreener description\n\n${box(DEX)}\n\nLinks for the DexScreener form: website ${U} · X (handle TBD) · GitHub ${GH}\n\n## Tweets\n\n` +
+  const md = `# SQUID ($SQUID) — X kit\n\nDomain: ${U} · launch rate assumed 0.3% per 8h epoch (2,558% APY). If you deploy with another rate, tell me and I'll redo the numbers.\n\n## Bios\n\n${BIOS.map(box).join('\n\n')}\n\n## DexScreener description\n\n${box(DEX)}\n\nLinks for the DexScreener form: website ${U} · X https://x.com/SquidOHMInk · GitHub ${GH}\n\n## Tweets\n\n` +
     T.map(([n, a, t], i) => `### ${i + 1}. ${n}\nAttach: \`brand/${a}\`\n\n${box(t)}`).join('\n\n') + '\n';
   fs.writeFileSync(path.join(__dirname, '..', 'brand', 'X-KIT.md'), md); console.log('wrote X-KIT.md');
 }
