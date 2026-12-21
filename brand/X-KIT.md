@@ -1,6 +1,6 @@
 # SQUID ($SQUID) — X kit
 
-Domain: https://squidink.finance · X: https://x.com/SquidOnInk · launch rate assumed 0.3% per 8h epoch (2,558% APY). If you deploy with another rate, tell me and I'll redo the numbers.
+Domain: https://squidink.finance · X: https://x.com/SquidOHMInk · launch rate assumed 0.3% per 8h epoch (2,558% APY). If you deploy with another rate, tell me and I'll redo the numbers.
 
 ## Bios
 
@@ -22,7 +22,7 @@ OHM fork on Ink · 2,558% APY at launch rate · 3 rebases a day · open source
 SQUID is the OHM fork of Ink, Kraken's L2. Stake $SQUID for sSQUID that compounds every 8 hours (0.3% per epoch, 2,558% APY at the launch rate), or bond ETH for SQUID below market with 5-day vesting. Every stake sits in the SquidReserve contract on Ink: the team key cannot move stakes or pause unstaking.
 ```
 
-Links for the DexScreener form: website https://squidink.finance · X https://x.com/SquidOnInk · GitHub https://github.com/SquidOnINK/squid
+Links for the DexScreener form: website https://squidink.finance · X https://x.com/SquidOHMInk · GitHub https://github.com/SquidOnINK/squid
 
 ## Tweets
 

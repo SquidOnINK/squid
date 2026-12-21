@@ -15,7 +15,7 @@ let SQUID = (process.env.SQUID_ADDR || '').toLowerCase();
 const config = () => ({
   chain: CHAIN, chainId: CHAIN.chainId, rpcUrl: CHAIN.rpc, explorer: CHAIN.explorer,
   reserve: RESERVE, squid: SQUID, mint: SQUID,
-  x: process.env.X_URL || 'https://x.com/SquidOnInk',
+  x: process.env.X_URL || 'https://x.com/SquidOHMInk',
   github: process.env.GITHUB_URL || 'https://github.com/SquidOnInk/squid',
 });
 
