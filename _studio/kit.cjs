@@ -50,6 +50,14 @@ const G = {
   'squid-g13-ink': [W, H, () => page(W, H, F, chip('Why Ink') + h('Kraken built the chain.<br><em>The reserve was missing.</em>', 150, 80, 1200) +
     [['ETH', 'is the gas, and the bond asset'], ['1s', 'blocks, so rebases and claims land fast'], ['OP Stack', 'Superchain L2, cents per transaction']].map(([a, b], i) => pan(70, 420 + i * 92, 1000, 76, `<div style="padding:0 28px;height:100%;display:flex;align-items:center;gap:26px"><span class="num" style="font-size:32px;width:170px;color:${P.violet}">${a}</span><span style="font-size:24px;font-weight:500;color:${P.ink2}">${b}</span></div>`)).join('') + art(380, 70, 330) + FOOT())],
   'squid-g14-live': [W, H, () => page(W, H, { x: 0.7, y: 0.5, n: 12, spread: 1.2, power: 1.2 }, chip('Launch') + h('The ink is <em>in the water.</em>', 200, 130, 1000) + p('Staking is open on Ink. Bonds are open. The next rebase is under 8 hours away.', 520, 760, 32) + art(520, 70, 150) + FOOT())],
+  'squid-g15-sentry': [W, H, () => { const s = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'assets', 'sentry.jpg')).toString('base64');
+    return page(W, H, { x: 0.5, y: 0.42, n: 10, spread: 1.15, power: 1.1 }, chip('Launch') +
+      `<div style="position:absolute;left:0;right:0;top:150px;display:flex;align-items:center;justify-content:center;gap:70px">
+        <div style="width:260px;height:260px;border-radius:44px;background:${P.violet};display:grid;place-items:center;box-shadow:0 24px 60px rgba(113,50,245,.35)">${SQUID(200, '#fff', P.violet)}</div>
+        <div class="h" style="position:static;font-size:150px;line-height:1;color:${P.ink}">×</div>
+        <img src="${s}" style="width:260px;height:260px;border-radius:50%;box-shadow:0 24px 60px rgba(20,80,60,.3)"></div>
+       <div class="h" style="left:0;right:0;width:auto;top:470px;text-align:center;font-size:92px">$SQUID launches on <em>Sentry.</em></div>
+       <div class="p" style="left:0;right:0;width:auto;top:610px;text-align:center;font-size:30px">The OHM fork of Ink goes live on Sentry, the launchpad on Ink.</div>` + FOOT(), 'rgba(246,243,255,.72)'); }],
 };
 (async () => {
   const only = process.argv[2], names = Object.keys(G).filter((n) => !only || n.includes(only)); const c = await open('about:blank', W, H, 9871);
