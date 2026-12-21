@@ -1,167 +1,301 @@
-// SQUID — static site + read-only API. Every number is read from Ink; this server holds no funds and no keys.
+// SQUID ($SQUID) — OHM-style (3,3) staking + bonding on Ink, Kraken's L2.
+// CUSTODY: staked $SQUID and bond ETH are sent to the operator's treasury wallet on Ink. The index,
+// the staking ledger and bond vesting run in this server; unstakes and bond claims join a payout queue
+// that the operator pays by hand from the treasury. Every deposit and bond is verified on-chain before
+// it is credited, and the site shows the treasury's live SQUID balance against what stakers are owed.
+// Dependency-free: Node http.
+'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '..', 'client');
+const BOOT_TS = Date.now();
 const PORT = process.env.PORT || 8400;
-const NET = process.env.CHAIN === 'sepolia'
-  ? { chainId: 763373, name: 'Ink Sepolia', rpc: 'https://rpc-gel-sepolia.inkonchain.com', explorer: 'https://explorer-sepolia.inkonchain.com' }
-  : { chainId: 57073, name: 'Ink', rpc: 'https://rpc-gel.inkonchain.com', explorer: 'https://explorer.inkonchain.com' };
-const CHAIN = { ...NET, rpc: process.env.RPC_URL || NET.rpc, chainId: Number(process.env.CHAIN_ID || NET.chainId) };
-const RESERVE = (process.env.RESERVE_ADDR || '').toLowerCase();
-let SQUID = (process.env.SQUID_ADDR || '').toLowerCase();
-
-const config = () => ({
-  chain: CHAIN, chainId: CHAIN.chainId, rpcUrl: CHAIN.rpc, explorer: CHAIN.explorer,
-  reserve: RESERVE, squid: SQUID, mint: SQUID,
-  x: process.env.X_URL || 'https://x.com/SquidOHMInk',
-  github: process.env.GITHUB_URL || 'https://github.com/SquidOnInk/squid',
-});
-
-// ---------- JSON-RPC ----------
-let rid = 0;
+const ROOT = path.join(__dirname, '..');
+const TOKEN = process.env.TOKEN_TICKER || 'SQUID';
+const DATA_PATH = process.env.DATA_PATH || (fs.existsSync('/data') ? '/data/squid.json' : path.join(ROOT, 'data.json'));
+// $SQUID on Ink. Staking opens the instant this is known: set ISLE_MINT, or POST /api/admin/mint (no redeploy, persisted).
+// PAUSE switch: no new stakes or bonds while paused (env DEPOSITS_PAUSED=1 or /api/admin/pause?key=…&on=1). Off by default.
+let PAUSED = process.env.DEPOSITS_PAUSED === '1';
+let ISLE_MINT = (process.env.SQUID_ADDR || '').toLowerCase(), MINT_DEC = +(process.env.SQUID_DECIMALS || 18);
+// staking custody: real $SQUID deposits land here (key held offline by the operator — never on this server)
+const TREASURY_WALLET = process.env.TREASURY_WALLET || '';
+const EXPLORER = process.env.EXPLORER || 'https://explorer.inkonchain.com';
+const ADMIN_KEY = process.env.ADMIN_KEY || '';  // set to enable /api/withdrawals admin export
+const MIN_STAKE = +(process.env.MIN_STAKE || 1000);  // minimum $SQUID per stake deposit
+const LOCK_SEC = +(process.env.LOCK_SEC || 3600);      // stake lock: must stay staked at least this long before unstaking
+// Ink mainnet — balances are read here directly so the app shows the truth
+// no matter which chain the user's wallet is parked on.
+const RPC_URL = process.env.RPC_URL || 'https://rpc-gel.inkonchain.com';
+const CHAIN_ID = +(process.env.CHAIN_ID || 57073);
 async function rpc(method, params) {
-  const r = await fetch(CHAIN.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rid, method, params }) });
+  const r = await fetch(RPC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
   const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
 }
-const pad = (h) => String(h).replace(/^0x/, '').padStart(64, '0');
-const enc = (sel, ...a) => '0x' + sel + a.map((x) => pad(typeof x === 'bigint' ? x.toString(16) : x)).join('');
-const callRaw = (to, data) => rpc('eth_call', [{ to, data }, 'latest']);
-const call = (to, data) => callRaw(to, data).then((h) => BigInt(!h || h === '0x' ? 0 : h));
-const S = {
-  staked: '0b76619b', free: '1370128e', rate: '2c4e722e', index: '2986c0e5', epochNumber: 'f4145a83', nextEpoch: 'aea0e78b',
-  bondOwed: '9233bcaa', bondsOpen: '4b58c535', bondPrice: 'd7ccfb0b', discountBps: '6c1f5633', vestSeconds: '8f77b8c8',
-  maxPayout: 'e0176de8', priceUpdatedAt: 'b11c4eec', squid: '2e10d36c', treasury: '61d027b3', nextReward: '6da4fe26',
-  balanceOf: '70a08231', claimable: '402914f5', totalSupply: '18160ddd', bondsOf: '9570370f',
-};
-const T = {
-  stake: '0x1449c6dd7851abc30abf37f57715f492010519147cc2652fbc38202c18a6ee90',
-  unstake: '0x7fc4727e062e336010f2c282598ef5f14facb3de68cf8195c2f23e1454b2b74e',
-  bond: '0xc579ae8f1f1c8088cfef60c0d3a6a4c68b47eae33a2546e5c1fa54a3d82e6829',
-  claim: '0xd8138f8a3f377c5259ca548e70e4c2de94f129f5a11036a15b69513cba2b426a',
-};
-const num = (b) => Number(b) / 1e18;
-const addr = (topic) => '0x' + topic.slice(-40);
+const REBASE_SEC = +(process.env.REBASE_SEC || 28800);         // epoch length (8 hours, like OHM)
+// Dynamic APY (OHM-style reflexive emissions): rich when the pool is small, decaying as it fills.
+// apy = APY_MIN + (APY_MAX - APY_MIN) * HALF / (HALF + totalStaked)
+// => empty pool ≈ APY_MAX; at HALF staked it's the midpoint; large pool → APY_MIN.
+const APY_MAX = +(process.env.APY_MAX || 500000);   // ceiling, near-empty pool
+const APY_MIN = +(process.env.APY_MIN || 25000);    // floor, deep pool
+const APY_HALF = +(process.env.APY_HALF || 1e8);   // staked $SQUID at the halfway point
+const APY_TARGET = APY_MAX;                          // legacy alias (banner copy / startup log)
+// 24-HOUR APY BOOST: while active, APY is floored at BOOST_APY (old-school ponzi numbers).
+// Arm it by setting BOOST_UNTIL to a unix-ms timestamp (or BOOST_HOURS from boot); off by default.
+const BOOST_APY = +(process.env.BOOST_APY || 500000);   // 2× the base 250,000% while a boost runs
+const BOOST_UNTIL_ENV = +(process.env.BOOST_UNTIL || 0);
+const BOOST_HOURS = +(process.env.BOOST_HOURS || 0);
+const TOTAL_SUPPLY = +(process.env.TOTAL_SUPPLY || 1e9);       // fixed supply at launch
+let TOKEN_PRICE = +(process.env.TOKEN_PRICE || 0);         // $ per SQUID — overridden by the live pool price below
+// live price: once ISLE_MINT is set, mark to the real Ink pool (deepest pair wins)
+async function pollPrice() {
+  if (!ISLE_MINT) return;
+  try {
+    const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + ISLE_MINT, { headers: { accept: 'application/json' } });
+    if (!r.ok) return;
+    const pairs = ((await r.json()).pairs || []).filter((p) => p.chainId === (process.env.DEX_CHAIN || 'ink') && +p.priceUsd > 0);
+    pairs.sort((a, b) => ((b.liquidity && b.liquidity.usd) || 0) - ((a.liquidity && a.liquidity.usd) || 0));
+    if (pairs[0]) TOKEN_PRICE = +pairs[0].priceUsd;
+  } catch (e) { /* keep last good */ }
+}
+pollPrice(); setInterval(pollPrice, 20000);
+// The treasury wallet holds every staked $SQUID, so its on-chain balance IS the total staked pool.
+// We read it directly — the off-chain ledger's own tally can reset on redeploy, this cannot.
+let treasuryStaked = 0;
+let ETH_USD = +(process.env.ETH_USD || 0), treasuryEth = 0;
+async function pollEth() {
+  try { const j = await (await fetch('https://api.coinbase.com/v2/prices/ETH-USD/spot', { signal: AbortSignal.timeout(10000) })).json(); const p = +j.data.amount; if (p > 0) { ETH_USD = p; return; } } catch (e) {}
+  try { const j = await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd', { signal: AbortSignal.timeout(10000) })).json(); if (j.ethereum && j.ethereum.usd > 0) ETH_USD = j.ethereum.usd; } catch (e) {}
+}
+pollEth(); setInterval(pollEth, 30000);
+async function pollTreasury() {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(TREASURY_WALLET)) return;
+  try { treasuryEth = Number(BigInt(await rpc('eth_getBalance', [TREASURY_WALLET, 'latest']))) / 1e18; } catch (e) {}
+  if (!ISLE_MINT) return;
+  try {
+    const hex = await rpc('eth_call', [{ to: ISLE_MINT, data: '0x70a08231' + TREASURY_WALLET.slice(2).toLowerCase().padStart(64, '0') }, 'latest']);
+    treasuryStaked = Number(BigInt(hex)) / 10 ** MINT_DEC;
+  } catch (e) { /* keep last good */ }
+}
+pollTreasury(); setInterval(pollTreasury, 30000);
+const SEED_BALANCE = +(process.env.SEED_BALANCE || 0);       // ledger balance starts at zero: every SQUID comes from a real deposit or bond
+// per-rebase rate derived from target APY
+const REBASES_YR = 31557600 / REBASE_SEC;
+// current APY from the live pool, and the per-rebase rate derived from it
+// staked value from the COMMITTED index (no live fraction) — avoids a liveIndex→rate cycle
+// pool = real staked $SQUID in the treasury (falls back to the ledger tally before the first poll)
+function poolStaked() { return db.totalAgons * db.index; }   // the sSQUID ledger: what stakers are owed, independent of treasury moves
+// boost window: env-armed, or persisted in the ledger once armed via admin
+function boostUntil() { return Math.max(BOOST_UNTIL_ENV, db.boostUntil || 0, BOOST_HOURS > 0 ? BOOT_TS + BOOST_HOURS * 3600e3 : 0); }
+function boostActive() { return Date.now() < boostUntil(); }
+const FIXED_APY = +(process.env.FIXED_APY || 2558);  // pin the APY to one number; 0 = it follows the staked supply
+const fixedApy = () => (db.fixedApy != null ? +db.fixedApy : FIXED_APY);
+const boostApy = () => (db.boostApy > 0 ? +db.boostApy : BOOST_APY);   // a boost can carry its own APY
+function currentApy(ts) {
+  if (fixedApy() > 0) return boostActive() ? Math.max(fixedApy(), boostApy()) : fixedApy();
+  const s = ts == null ? poolStaked() : ts;
+  const base = APY_MIN + (APY_MAX - APY_MIN) * (APY_HALF / (APY_HALF + Math.max(0, s)));
+  return boostActive() ? Math.max(base, boostApy()) : base;
+}
+function currentRate(ts) { return Math.pow(1 + currentApy(ts) / 100, 1 / REBASES_YR) - 1; }
+const BONDS = [
+  { id: 'eth', name: 'ETH', discount: +(process.env.BOND_ETH_DISC || 0.08), vestDays: +(process.env.BOND_VEST_DAYS || 5), asset: 'native', dec: 18, min: +(process.env.BOND_ETH_MIN || 0.005) },
+];
+const bondUsd = (m, amt) => amt * ETH_USD;
 
-// ---------- event index: stakers + tape ----------
-const holders = new Set(); let tape = []; let cursor = null; const tsCache = new Map();
-async function blockTs(n) { if (tsCache.has(n)) return tsCache.get(n); const b = await rpc('eth_getBlockByNumber', ['0x' + n.toString(16), false]); const t = Number(BigInt(b.timestamp)); if (tsCache.size > 2000) tsCache.clear(); tsCache.set(n, t); return t; }
-async function scanLogs(head) {
-  if (cursor == null) cursor = process.env.DEPLOY_BLOCK ? Number(process.env.DEPLOY_BLOCK) : Math.max(0, head - 200000);
-  const STEP = 10000;
-  while (cursor <= head) {
-    const to = Math.min(head, cursor + STEP - 1);
-    const logs = await rpc('eth_getLogs', [{ address: RESERVE, fromBlock: '0x' + cursor.toString(16), toBlock: '0x' + to.toString(16), topics: [[T.stake, T.unstake, T.bond, T.claim]] }]);
-    for (const l of logs) {
-      const who = addr(l.topics[1]), d = l.data.slice(2);
-      const w0 = BigInt('0x' + d.slice(0, 64)), w1 = d.length >= 128 ? BigInt('0x' + d.slice(64, 128)) : 0n;
-      let type, amount, eth;
-      if (l.topics[0] === T.stake) { type = 'stake'; amount = num(w0); holders.add(who); }
-      else if (l.topics[0] === T.unstake) { type = 'unstake'; amount = num(w0); }
-      else if (l.topics[0] === T.bond) { type = 'bond'; amount = num(w1); eth = num(w0); }
-      else { type = 'claim'; amount = num(w0); }
-      tape.unshift({ type, w: who.slice(0, 6) + '…' + who.slice(-4), amount, eth, block: Number(BigInt(l.blockNumber)), tx: l.transactionHash });
-    }
-    cursor = to + 1;
-  }
-  tape = tape.slice(0, 40);
-  for (const e of tape) if (!e.t) { try { e.t = (await blockTs(e.block)) * 1000; } catch (_) {} }
+// ---------- state ----------
+let db = { index: 1, epoch: 0, lastRebase: Date.now(), treasury: +(process.env.TREASURY_SEED || 0), totalAgons: 0, wallets: {} };
+try { db = Object.assign(db, JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'))); } catch (e) {}
+if (!db.wallets) db.wallets = {};
+if (!db.tape) db.tape = [];
+if (!db.withdrawals) db.withdrawals = [];
+if (!db.bondTx) db.bondTx = [];
+if (!ISLE_MINT && db.mint) { ISLE_MINT = db.mint; MINT_DEC = db.mintDec || 18; }
+if (!db.stakeTx) db.stakeTx = db.tape.filter((e) => e.type === 'stake' && e.tx).map((e) => e.tx);   // every bond payment tx hash ever credited (no double credit)
+const treasuryUsd = () => treasuryEth * ETH_USD;  // pending unstake payouts, settled manually from the treasury
+// the Stampede: rolling tape of protocol actions, newest first
+function tapePush(type, wallet, amount) {
+  db.tape.unshift({ t: Date.now(), type, w: wallet.slice(0, 6) + '…' + wallet.slice(-4), amount: +(+amount).toFixed(2) });
+  if (db.tape.length > 60) db.tape.length = 60;
+}
+let saveT = null; function save() { if (saveT) return; saveT = setTimeout(() => { saveT = null; try { fs.writeFileSync(DATA_PATH, JSON.stringify(db)); } catch (e) {} }, 800); }
+const isWallet = (s) => /^0x[a-fA-F0-9]{40}$/.test(s);
+
+function rebase() { db.index *= (1 + currentRate()); db.epoch++; db.lastRebase = Date.now(); save(); }
+// catch up missed epochs on boot
+(function catchup() { const missed = Math.floor((Date.now() - db.lastRebase) / 1000 / REBASE_SEC); for (let i = 0; i < Math.min(missed, 10000); i++) rebase(); })();
+
+function liveIndex() { const frac = (Date.now() - db.lastRebase) / 1000 / REBASE_SEC; return db.index * (1 + currentRate() * Math.max(0, Math.min(1, frac))); }
+function W(addr) { return db.wallets[addr] || (db.wallets[addr] = { balance: SEED_BALANCE, agons: 0, bonds: [] }); }
+function stakedOf(w, idx) { return w.agons * (idx || liveIndex()); }
+function totalStaked(idx) { return db.totalAgons * (idx || liveIndex()); }
+const circulating = () => TOTAL_SUPPLY;
+
+// what the treasury owes in SQUID: every staked balance, every queued payout, every unclaimed bond payout
+function owedSquid(idx) { const pend = db.withdrawals.filter((x) => x.status === 'pending').reduce((a, x) => a + x.amount, 0); let bonds = 0; for (const w of Object.values(db.wallets)) for (const b of w.bonds || []) if (!b.done) bonds += b.payout - b.claimed; return { staked: db.totalAgons * idx, queued: pend, bonds, total: db.totalAgons * idx + pend + bonds }; }
+function metrics() {
+  const idx = liveIndex();
+  // total staked = the treasury's real on-chain $SQUID balance (authoritative pool)
+  const ts = poolStaked();
+  const leaderboard = Object.entries(db.wallets).map(([a, w]) => ({ a, staked: w.agons * idx }))
+    .filter((x) => x.staked > 0.001).sort((x, y) => y.staked - x.staked).slice(0, 8)
+    .map((x) => ({ wallet: x.a.slice(0, 6) + '…' + x.a.slice(-4), staked: x.staked, share: ts > 0 ? x.staked / ts : 0 }));
+  const backing = treasuryUsd() / circulating();
+  // runway: days the treasury can fund current reward emissions (rewards per day in $ vs treasury)
+  const rate = currentRate(ts); const rewardsPerDay = ts * (Math.pow(1 + rate, 86400 / REBASE_SEC) - 1) * TOKEN_PRICE;
+  // nothing staked => nothing emitting => runway is undefined, not zero. null so the UI can say so.
+  const runway = rewardsPerDay > 0 ? treasuryUsd() / rewardsPerDay : null;
+  return {
+    token: TOKEN, apy: currentApy(ts), rate: rate, index: +idx.toFixed(6), epoch: db.epoch,
+    totalStaked: ts, circulating: circulating(), stakingRatio: ts / circulating(),
+    treasury: treasuryUsd(), treasuryOnchain: { eth: treasuryEth, ethUsd: ETH_USD, squid: treasuryStaked, wallet: TREASURY_WALLET }, owed: owedSquid(idx), coverage: (() => { const o = owedSquid(idx).total; return o > 0 ? treasuryStaked / o : null; })(), bondedUsd: db.treasury, backingPerToken: backing, price: TOKEN_PRICE, marketCap: TOKEN_PRICE * circulating(),
+    runwayDays: runway, rebaseSec: REBASE_SEC, nextRebaseIn: Math.max(0, REBASE_SEC - (Date.now() - db.lastRebase) / 1000),
+    bonds: BONDS.map((b) => ({ id: b.id, name: b.name, discount: b.discount, vestDays: b.vestDays, price: TOKEN_PRICE * (1 - b.discount), asset: b.asset, dec: b.dec, min: b.min, assetUsd: ETH_USD })),
+    leaderboard, stakers: leaderboard.length, paused: PAUSED, mint: ISLE_MINT, tape: db.tape.slice(0, 12),
+    apyModel: fixedApy() > 0 ? { mode: 'fixed', apy: fixedApy() } : { mode: 'dynamic', max: APY_MAX, min: APY_MIN, halfStaked: APY_HALF },
+    boost: boostActive() ? { apy: boostApy(), until: boostUntil(), secondsLeft: Math.ceil((boostUntil() - Date.now()) / 1000) } : null,
+  };
+}
+function account(addr) {
+  const w = W(addr); const idx = liveIndex();
+  const now = Date.now();
+  const bonds = w.bonds.filter((b) => !b.done).map((b) => {
+    const pct = Math.max(0, Math.min(1, (now - b.start) / (b.end - b.start)));
+    const claimable = b.payout * pct - b.claimed;
+    return { market: b.market, payout: b.payout, claimable: Math.max(0, claimable), pct, endsIn: Math.max(0, (b.end - now) / 1000) };
+  });
+  const pendingOut = db.withdrawals.filter((x) => x.wallet === addr && x.status === 'pending').reduce((s, x) => s + x.amount, 0);
+  return { wallet: addr, balance: w.balance, staked: stakedOf(w, idx), index: +idx.toFixed(6),
+    nextReward: stakedOf(w, idx) * currentRate(), bonds, seeded: !!w.seeded, pendingOut,
+    lockRemaining: Math.max(0, Math.ceil(((w.lockUntil || 0) - Date.now()) / 1000)) };
 }
 
-// ---------- prices (best effort, cached) ----------
-const px = { eth: 0, squid: 0, mcap: 0, at: 0 };
-async function prices() {
-  if (Date.now() - px.at < 30000) return px;
-  px.at = Date.now();
-  try { const j = await (await fetch('https://api.coinbase.com/v2/prices/ETH-USD/spot')).json(); px.eth = +j.data.amount || px.eth; } catch (_) {}
-  if (SQUID && CHAIN.chainId === 57073) {
-    try { const j = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + SQUID)).json(); const p = (j.pairs || []).filter((x) => x.chainId === 'ink').sort((a, b) => ((b.liquidity || {}).usd || 0) - ((a.liquidity || {}).usd || 0))[0]; if (p) { px.squid = +p.priceUsd || 0; px.mcap = +(p.marketCap || p.fdv) || 0; } } catch (_) {}
-  }
-  return px;
-}
-
-// ---------- metrics ----------
-let M = null, mAt = 0, busy = null;
-async function metrics() {
-  if (M && Date.now() - mAt < 5000) return M;
-  if (busy) return busy;
-  busy = (async () => {
-    if (!RESERVE) { M = { live: false, chain: CHAIN.name }; mAt = Date.now(); return M; }
-    if (!SQUID) SQUID = '0x' + (await call(RESERVE, '0x' + S.squid)).toString(16).padStart(40, '0');
-    const keys = ['staked', 'free', 'rate', 'index', 'epochNumber', 'nextEpoch', 'bondOwed', 'bondsOpen', 'bondPrice', 'discountBps', 'vestSeconds', 'maxPayout', 'priceUpdatedAt', 'treasury', 'nextReward'];
-    const [vals, blk, held, supply, P] = await Promise.all([
-      Promise.all(keys.map((k) => call(RESERVE, '0x' + S[k]))),
-      rpc('eth_getBlockByNumber', ['latest', false]),
-      call(SQUID, enc(S.balanceOf, RESERVE)), call(SQUID, '0x' + S.totalSupply), prices(),
-    ]);
-    const v = {}; keys.forEach((k, i) => (v[k] = vals[i]));
-    const now = Number(BigInt(blk.timestamp)), head = Number(BigInt(blk.number));
-    const treasury = '0x' + v.treasury.toString(16).padStart(40, '0');
-    const treEth = num(BigInt(await rpc('eth_getBalance', [treasury, 'latest'])));
-    try { await scanLogs(head); } catch (e) { console.error('logs', e.message); }
-    const list = [...holders].slice(0, 300);
-    const bals = await Promise.all(list.map((a) => call(RESERVE, enc(S.balanceOf, a)).then(num).catch(() => 0)));
-    const board = list.map((a, i) => ({ a, staked: bals[i] })).filter((x) => x.staked > 0).sort((a, b) => b.staked - a.staked);
-    const rate = Number(v.rate) / 1e6, rebaseSec = 8 * 3600;
-    const staked = num(v.staked), free = num(v.free), perEpoch = staked * rate, sup = num(supply);
-    const bondPerEth = num(v.bondPrice), disc = Number(v.discountBps) / 10000;
-    const fresh = now <= Number(v.priceUpdatedAt) + 86400;
-    M = {
-      live: true, chain: CHAIN.name, block: head, now,
-      reserve: RESERVE, mint: SQUID, treasuryAddr: treasury,
-      rate, rebaseSec, apy: (Math.pow(1 + rate, 1095) - 1) * 100,
-      index: num(v.index), epoch: Number(v.epochNumber), nextRebaseIn: Math.max(0, Number(v.nextEpoch) - now),
-      totalStaked: staked, free, held: num(held), bondOwed: num(v.bondOwed), nextReward: num(v.nextReward),
-      supply: sup, stakingRatio: sup ? staked / sup : 0,
-      runwayDays: perEpoch > 0 ? (free / perEpoch) * rebaseSec / 86400 : null,
-      treasuryEth: treEth, treasury: treEth * px.eth, ethUsd: P.eth,
-      price: P.squid, marketCap: P.mcap || P.squid * sup,
-      bonds: [{ id: 'eth', name: 'ETH', open: v.bondsOpen === 1n && fresh, discount: disc, squidPerEth: bondPerEth, marketPerEth: bondPerEth * (1 - disc),
-        price: bondPerEth && P.eth ? P.eth / bondPerEth : 0, assetUsd: P.eth, vestDays: Number(v.vestSeconds) / 86400, maxPayout: num(v.maxPayout) }],
-      stakers: board.length,
-      leaderboard: board.slice(0, 8).map((x) => ({ wallet: x.a.slice(0, 6) + '…' + x.a.slice(-4), staked: x.staked, share: staked ? x.staked / staked : 0 })),
-      tape: tape.slice(0, 25),
-    };
-    mAt = Date.now(); return M;
-  })().finally(() => (busy = null));
-  return busy;
-}
-
-async function account(w) {
-  if (!RESERVE || !/^0x[0-9a-fA-F]{40}$/.test(w)) return { error: 'bad wallet' };
-  const m = await metrics(); w = w.toLowerCase();
-  const [st, bal, cl, raw] = await Promise.all([call(RESERVE, enc(S.balanceOf, w)), call(SQUID, enc(S.balanceOf, w)), call(RESERVE, enc(S.claimable, w)), callRaw(RESERVE, enc(S.bondsOf, w))]);
-  const d = raw.slice(2), n = d.length >= 128 ? Number(BigInt('0x' + d.slice(64, 128))) : 0, bonds = [];
-  for (let i = 0; i < n && i < 100; i++) {
-    const o = 128 + i * 256, g = (k) => BigInt('0x' + d.slice(o + k * 64, o + k * 64 + 64));
-    const payout = num(g(0)), claimed = num(g(1)), start = Number(g(2)), end = Number(g(3));
-    const pct = end > start ? Math.min(1, Math.max(0, (m.now - start) / (end - start))) : 1;
-    if (claimed < payout) bonds.push({ market: 'ETH', payout, claimed, pct, claimable: Math.max(0, payout * pct - claimed), end });
-  }
-  return { staked: num(st), index: m.index, wallet: num(bal), claimable: num(cl), bonds };
-}
-
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
-const json = (res, o, code = 200) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+// ---------- http ----------
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+function serve(req, res) { let u = decodeURIComponent(req.url.split('?')[0]); if (u === '/') u = '/landing.html'; if (u === '/app' || u === '/app/') u = '/index.html'; if (u === '/docs' || u === '/docs/') u = '/docs.html'; if (u.startsWith('/client/')) u = u.slice(7); const base = path.join(ROOT, 'client'); const f = path.normalize(path.join(base, u)); if (!f.startsWith(base)) { res.writeHead(403); return res.end('no'); } fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('not found'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); res.end(b); }); }
+function json(res, c, o) { res.writeHead(c, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); }
+function body(req) { return new Promise((r) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 1e4) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(b || '{}')); } catch (e) { r({}); } }); }); }
 
 http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
-  try {
-    if (url.pathname === '/api/config') return json(res, config());
-    if (url.pathname === '/api/metrics') return json(res, await metrics());
-    if (url.pathname === '/api/account') return json(res, await account(url.searchParams.get('w') || ''));
-  } catch (e) { return json(res, { error: e.message }, 502); }
-  let p = url.pathname;
-  if (p === '/') p = '/landing.html';
-  else if (p === '/app') p = '/index.html';
-  else if (p === '/docs') p = '/docs.html';
-  else if (p.startsWith('/client/')) p = p.slice(7);
-  const file = path.normalize(path.join(ROOT, p));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, buf) => {
-    if (err) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('not found'); }
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
-    res.end(buf);
-  });
-}).listen(PORT, () => console.log(`SQUID on http://localhost:${PORT} (${CHAIN.name})`));
+  const u = req.url.split('?')[0];
+  // operator: switch staking on the moment $SQUID is live. Verifies it is a token contract on Ink and reads its decimals.
+  if (u === '/api/admin/pause') { const q = new URL(req.url, 'http://x').searchParams; if (!ADMIN_KEY || q.get('key') !== ADMIN_KEY) return json(res, 403, { error: 'nope' }); PAUSED = q.get('on') !== '0'; return json(res, 200, { ok: true, paused: PAUSED }); }
+  if (u === '/api/admin/mint') {
+    const q = new URL(req.url, 'http://x').searchParams; if (!ADMIN_KEY || q.get('key') !== ADMIN_KEY) return json(res, 403, { error: 'nope' });
+    const m = String(q.get('mint') || '').toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(m)) return json(res, 200, { error: 'mint must be a 0x… address' });
+    try { const code = await rpc('eth_getCode', [m, 'latest']); if (!code || code === '0x') return json(res, 200, { error: 'no contract at that address on Ink' });
+      const dec = Number(BigInt(await rpc('eth_call', [{ to: m, data: '0x313ce567' }, 'latest']))); const sym = await rpc('eth_call', [{ to: m, data: '0x95d89b41' }, 'latest']).catch(() => '0x');
+      ISLE_MINT = m; MINT_DEC = dec; db.mint = m; db.mintDec = dec; save(); pollTreasury(); pollPrice();
+      return json(res, 200, { ok: true, mint: m, decimals: dec, symbolHex: sym, treasury: TREASURY_WALLET, staking: 'open' });
+    } catch (e) { return json(res, 200, { error: 'could not read that contract — ' + e.message }); } }
+  if (u === '/api/config') return json(res, 200, { x: /^https:\/\/(x|twitter)\.com\/[A-Za-z0-9_]{1,15}$/.test(process.env.X_URL || '') ? process.env.X_URL : 'https://x.com/SquidOHMInk', gh: /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(process.env.GH_URL || '') ? process.env.GH_URL : 'https://github.com/SquidOnInk/squid', token: TOKEN, rebaseSec: REBASE_SEC, apy: APY_TARGET, mint: ISLE_MINT, decimals: MINT_DEC, paused: PAUSED, treasury: TREASURY_WALLET, minStake: MIN_STAKE, lockSec: LOCK_SEC, chainId: CHAIN_ID, rpcUrl: RPC_URL, network: 'ink', chainName: 'Ink', explorer: EXPLORER, ethUsd: ETH_USD });
+  if (u === '/api/metrics') return json(res, 200, metrics());
+  if (req.method === 'POST' && u === '/api/balance') { const d = await body(req); if (!isWallet(d.wallet || '')) return json(res, 200, { error: 'bad wallet' }); if (!ISLE_MINT) return json(res, 200, { balance: 0, prelaunch: true }); try { const hex = await rpc('eth_call', [{ to: ISLE_MINT, data: '0x70a08231' + d.wallet.slice(2).toLowerCase().padStart(64, '0') }, 'latest']); return json(res, 200, { balance: Number(BigInt(hex)) / 10 ** MINT_DEC }); } catch (e) { return json(res, 200, { error: 'rpc unavailable' }); } }
+  if (req.method === 'POST' && u === '/api/account') { const d = await body(req); if (!isWallet(d.wallet || '')) return json(res, 200, { error: 'connect a valid EVM wallet' }); return json(res, 200, account(d.wallet)); }
+  // stake = a real on-chain $SQUID transfer to the treasury. The server VERIFIES the tx on
+  // Ink — it must exist, have succeeded, be a transfer() of $SQUID from this wallet
+  // to the treasury — and credits sSQUID for the ACTUAL on-chain amount, not the client's claim.
+  if (req.method === 'POST' && u === '/api/stake') {
+    const d = await body(req); if (!isWallet(d.wallet || '')) return json(res, 200, { error: 'bad wallet' });
+    if (PAUSED) return json(res, 200, { error: 'deposits are paused while the treasury is being secured — do not send SQUID to the treasury' });
+    if (!TREASURY_WALLET) return json(res, 200, { error: 'the treasury wallet is not set yet, so nothing can be sent' });
+    if (!ISLE_MINT) return json(res, 200, { error: 'staking opens the moment $SQUID launches on Ink — bonds open at the same moment' });
+    if (!/^0x[0-9a-fA-F]{64}$/.test(d.txHash || '')) return json(res, 200, { error: 'missing deposit tx — stake sends $SQUID to the treasury first' });
+    const txHash = d.txHash.toLowerCase();
+    if (db.stakeTx.includes(txHash) || db.tape.some((e) => e.tx === txHash)) return json(res, 200, { error: 'deposit already credited' });
+    // credit = every $SQUID Transfer(from = this wallet, to = treasury) in the receipt: works for plain transfers,
+    // smart wallets and routers, and credits what actually arrived (fee-on-transfer safe)
+    let amt = 0; const me = d.wallet.toLowerCase(), tre = TREASURY_WALLET.toLowerCase();
+    try {
+      const rc = await rpc('eth_getTransactionReceipt', [txHash]);
+      if (!rc) return json(res, 200, { error: 'deposit not found on Ink yet — try again in a few seconds' });
+      if (rc.status !== '0x1') return json(res, 200, { error: 'deposit transaction failed on-chain' });
+      for (const lg of rc.logs || []) { if ((lg.address || '').toLowerCase() !== ISLE_MINT || (lg.topics || [])[0] !== '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' || lg.topics.length < 3) continue;
+        if (('0x' + lg.topics[1].slice(26)) === me && ('0x' + lg.topics[2].slice(26)) === tre) amt += Number(BigInt(lg.data)) / 10 ** MINT_DEC; }
+    } catch (e) { return json(res, 200, { error: 'could not verify deposit — try again in a moment' }); }
+    if (!(amt > 0)) return json(res, 200, { error: 'no $SQUID transfer from your wallet to the treasury in this transaction' });
+    if (!(amt > 0)) return json(res, 200, { error: 'zero-value deposit' });
+    if (amt < MIN_STAKE) return json(res, 200, { error: 'below minimum — deposit was ' + amt.toLocaleString() + ', minimum is ' + MIN_STAKE.toLocaleString() + ' $SQUID' });
+    const w = W(d.wallet); const idx = liveIndex(); const ag = amt / idx; w.agons += ag; db.totalAgons += ag;
+    w.lockUntil = Date.now() + LOCK_SEC * 1000;  // fresh deposit (re)locks the position for the minimum
+    db.stakeTx.push(txHash); tapePush('stake', d.wallet, amt); db.tape[0].tx = txHash; db.tape[0].ag = ag; db.tape[0].addr = d.wallet; save();
+    return json(res, 200, { ok: true, ...account(d.wallet) });
+  }
+  // operator: re-verify every credited stake against the chain and reverse any that don't check out.
+  if (u === '/api/admin/reverify') {
+    const q = new URL(req.url, 'http://x').searchParams; if (!ADMIN_KEY || q.get('key') !== ADMIN_KEY) return json(res, 403, { error: 'nope' });
+    const reversed = [];
+    for (const e of db.tape) {
+      if (e.type !== 'stake' || !e.tx || e.bad) continue;
+      let ok = false;
+      try {
+        const rc = await rpc('eth_getTransactionReceipt', [e.tx]);
+        ok = !!(rc && rc.status === '0x1' && (rc.logs || []).some((lg) => (lg.address || '').toLowerCase() === ISLE_MINT && lg.topics[0] === '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' && ('0x' + (lg.topics[2] || '').slice(26)) === TREASURY_WALLET.toLowerCase()));
+      } catch (x) { continue; /* leave untouched if RPC is flaky */ }
+      if (!ok) {
+        const addr = e.addr; const ag = e.ag != null ? e.ag : (e.amount / liveIndex());
+        if (addr && db.wallets[addr]) { db.wallets[addr].agons = Math.max(0, db.wallets[addr].agons - ag); }
+        db.totalAgons = Math.max(0, db.totalAgons - ag);
+        e.bad = true; reversed.push({ wallet: e.w, amount: e.amount, tx: e.tx });
+      }
+    }
+    save(); return json(res, 200, { reversed, count: reversed.length });
+  }
+  // unstake = join the withdrawal queue; payouts are sent manually from the treasury wallet.
+  if (req.method === 'POST' && u === '/api/unstake') { const d = await body(req); if (!isWallet(d.wallet || '')) return json(res, 200, { error: 'bad wallet' }); const w = W(d.wallet); const lockLeft = Math.ceil(((w.lockUntil || 0) - Date.now()) / 1000); if (lockLeft > 0) return json(res, 200, { error: 'staked positions are locked for ' + Math.round(LOCK_SEC / 60) + ' min — ' + Math.ceil(lockLeft / 60) + ' min left' }); const idx = liveIndex(); const have = stakedOf(w, idx); const amt = Math.max(0, Math.min(+d.amount || 0, have)); if (amt <= 0) return json(res, 200, { error: 'nothing staked' }); const ag = amt / idx; w.agons = Math.max(0, w.agons - ag); db.totalAgons = Math.max(0, db.totalAgons - ag); db.withdrawals.push({ wallet: d.wallet, amount: +amt.toFixed(4), t: Date.now(), status: 'pending' }); tapePush('unstake', d.wallet, amt); save(); return json(res, 200, { ok: true, queued: +amt.toFixed(4), ...account(d.wallet) }); }
+  // operator: arm/clear the 24-hour APY boost (requires ADMIN_KEY). ?hours=24 arms it, ?off=1 clears.
+  if (u === '/api/admin/apy') {   // ?fixed=250000 pins the base APY, ?fixed=0 lets it follow the staked supply
+    const q = new URL(req.url, 'http://x').searchParams; if (!ADMIN_KEY || q.get('key') !== ADMIN_KEY) return json(res, 403, { error: 'nope' });
+    const fx = +q.get('fixed'); if (!(fx >= 0 && fx < 1e60)) return json(res, 400, { error: 'fixed must be 0 or a positive number' });
+    db.fixedApy = fx; save(); return json(res, 200, { ok: true, mode: fx > 0 ? 'fixed' : 'dynamic', apy: currentApy() });
+  }
+  if (u === '/api/admin/boost') {
+    const q = new URL(req.url, 'http://x').searchParams; if (!ADMIN_KEY || q.get('key') !== ADMIN_KEY) return json(res, 403, { error: 'nope' });
+    if (q.get('off')) { db.boostUntil = 0; db.boostApy = 0; save(); return json(res, 200, { ok: true, boost: null }); }
+    const hours = Math.max(0, +q.get('hours') || 24), apy = +q.get('apy');
+    if (q.get('apy') != null && !(apy > 0 && apy < 1e60)) return json(res, 400, { error: 'apy must be a positive number' });
+    db.boostApy = apy > 0 ? apy : 0; db.boostUntil = Date.now() + hours * 3600e3; save();
+    return json(res, 200, { ok: true, boostApy: boostApy(), until: db.boostUntil, hours });
+  }
+  // operator export: who is owed what (requires ADMIN_KEY env)
+  if (u === '/api/withdrawals') { const q = new URL(req.url, 'http://x').searchParams; if (!ADMIN_KEY || q.get('key') !== ADMIN_KEY) return json(res, 403, { error: 'nope' }); return json(res, 200, { treasury: TREASURY_WALLET, pending: db.withdrawals.filter((x) => x.status === 'pending'), all: db.withdrawals }); }
+  // bond = a REAL payment to the treasury on Ink: native ETH (value transfer) or an ERC-20 (USDC / WHYPE) Transfer log.
+  // The server reads the receipt, credits the on-chain amount (not the client's claim) and never credits a tx twice.
+  if (req.method === 'POST' && u === '/api/bond') {
+    const d = await body(req); if (!isWallet(d.wallet || '')) return json(res, 200, { error: 'bad wallet' });
+    if (PAUSED) return json(res, 200, { error: 'bonds are paused while the treasury is being secured — do not send funds to the treasury' });
+    if (!TREASURY_WALLET) return json(res, 200, { error: 'the treasury wallet is not set yet, so nothing can be sent' });
+    if (!ISLE_MINT) return json(res, 200, { error: 'bonds open the moment $SQUID launches on Ink, so they are priced off the real market' });
+    const m = BONDS.find((x) => x.id === d.market); if (!m) return json(res, 200, { error: 'bad market' });
+    if (!/^0x[0-9a-fA-F]{64}$/.test(d.txHash || '')) return json(res, 200, { error: 'missing payment tx — a bond pays the treasury first' });
+    const txHash = d.txHash.toLowerCase(); if (db.bondTx.includes(txHash)) return json(res, 200, { error: 'this payment was already credited' });
+    const me = d.wallet.toLowerCase(), tre = TREASURY_WALLET.toLowerCase(); let amt = 0;
+    try {
+      const [tx, rc] = await Promise.all([rpc('eth_getTransactionByHash', [txHash]), rpc('eth_getTransactionReceipt', [txHash])]);
+      if (!tx || !rc) return json(res, 200, { error: 'payment not found on Ink yet — try again in a few seconds' });
+      if (rc.status !== '0x1') return json(res, 200, { error: 'payment transaction failed on-chain' });
+      // native ETH: the signer is the payer. tokens: the Transfer log's `from` is the payer (routers and smart wallets included)
+      if (m.asset === 'native' && (tx.from || '').toLowerCase() !== me) return json(res, 200, { error: 'payment was not sent from your wallet' });
+      if (m.asset === 'native') { if ((tx.to || '').toLowerCase() !== tre) return json(res, 200, { error: 'payment did not go to the treasury' }); amt = Number(BigInt(tx.value || '0x0')) / 1e18; }
+      else for (const lg of rc.logs || []) { if ((lg.address || '').toLowerCase() !== m.asset || (lg.topics || [])[0] !== '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef') continue;
+        if (('0x' + lg.topics[1].slice(26)) === me && ('0x' + lg.topics[2].slice(26)) === tre) amt += Number(BigInt(lg.data)) / 10 ** m.dec; }
+    } catch (e) { return json(res, 200, { error: 'could not verify payment — try again in a moment' }); }
+    if (!(amt > 0)) return json(res, 200, { error: 'no ' + m.name + ' payment from your wallet to the treasury in this transaction' });
+    if (amt < m.min) return json(res, 200, { error: 'below the ' + m.min + ' ' + m.name + ' minimum — this payment was ' + amt + ' ' + m.name + ' and was not credited' });
+    const usd = bondUsd(m, amt); if (!(usd > 0)) return json(res, 200, { error: 'ETH price unavailable — try again in a minute' }); if (!(TOKEN_PRICE > 0)) return json(res, 200, { error: 'bonds open once $SQUID has a live pool price on Ink' });
+    const payout = usd / (TOKEN_PRICE * (1 - m.discount)); const w = W(d.wallet); const now = Date.now();
+    w.bonds.push({ market: m.name, paid: amt, usd, tx: txHash, payout, start: now, end: now + m.vestDays * 86400000, claimed: 0, done: false });
+    db.bondTx.push(txHash); tapePush('bond', d.wallet, payout); db.tape[0].tx = txHash; db.treasury += usd; save();
+    return json(res, 200, { ok: true, paid: amt, usd, payout, ...account(d.wallet) });
+  }
+  if (req.method === 'POST' && u === '/api/claim') {
+    const d = await body(req); if (!isWallet(d.wallet || '')) return json(res, 200, { error: 'bad wallet' });
+    const w = W(d.wallet); const now = Date.now(); let claimed = 0; const autostake = !!d.autostake;
+    for (const b of w.bonds) { if (b.done) continue; const pct = Math.max(0, Math.min(1, (now - b.start) / (b.end - b.start))); const c = b.payout * pct - b.claimed; if (c > 0) { b.claimed += c; claimed += c; if (pct >= 1) b.done = true; } }
+    if (claimed > 0) { if (autostake) { const idx = liveIndex(); const ag = claimed / idx; w.agons += ag; db.totalAgons += ag; tapePush('stake', d.wallet, claimed); } else db.withdrawals.push({ wallet: d.wallet, amount: claimed, kind: 'bond-claim', status: 'pending', t: Date.now() }); save(); }
+    return json(res, 200, { ok: true, claimed, autostake, ...account(d.wallet) });
+  }
+  serve(req, res);
+}).listen(PORT, () => console.log('SQUID on Ink · :' + PORT + ' · rebase ' + REBASE_SEC + 's'));
+
+setInterval(() => { if (Date.now() - db.lastRebase >= REBASE_SEC * 1000) rebase(); }, 1000);

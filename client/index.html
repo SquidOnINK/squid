@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SQUID App · stake, bond, compound · Ink</title>
-<meta name="description" content="Stake SQUID to compound every 8 hours, bond ETH for discounted SQUID. The OHM fork on Ink, held by the SquidReserve contract.">
+<meta name="description" content="Stake SQUID to compound every 8 hours, bond ETH for discounted SQUID. The OHM fork on Ink.">
 <meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="https://squidink.finance/og.png"><meta name="twitter:image" content="https://squidink.finance/og.png"><link rel="canonical" href="https://squidink.finance/app"><meta property="og:url" content="https://squidink.finance/app">
 <link rel="icon" href="/mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -39,7 +39,7 @@ input[type=range]{accent-color:var(--acc)}
 @media(max-width:980px){.hero2,.g2{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.g3,.bonds{grid-template-columns:1fr}.yb{grid-template-columns:1fr}}
 </style>
 <style>.asset.eth{background:#627eea;color:#fff}.trow a{color:var(--mut)}.trow a:hover{color:var(--acc2)}</style>
-</head>
+<style>.asset.eth{background:#627eea;color:#fff}.cov-low{color:var(--down)!important}</style></head>
 <body>
 <header class="top"><div class="wrap hrow">
   <a class="logo" href="/"><img src="/mark.svg" alt="" width="26" height="26">SQUID</a>
@@ -57,54 +57,57 @@ input[type=range]{accent-color:var(--acc)}
     <div class="hero2">
       <div class="card apycard stat"><div class="l">Staking APY</div><div class="v" id="mApy">—</div><div class="s" id="mApyNote">—</div>
         <div class="row" style="margin-top:18px;gap:10px"><a class="btn primary" href="#stake" onclick="document.querySelector('[data-view=stake]').click();return false">Stake SQUID</a><a class="btn ghost" href="#bond" onclick="document.querySelector('[data-view=bond]').click();return false">Bond ETH</a></div></div>
-      <div class="card ringw"><div class="ring" id="ring"><div id="mRebase">—</div></div><div class="stat"><div class="l">Next rebase</div><div class="v">epoch <span id="mEpoch">0</span></div><div class="s">index <span id="mIndex">—</span> SQUID / share</div><div class="s">next reward <span id="mNextRw">—</span></div><button class="btn ghost" id="rebaseBtn" style="margin-top:10px;padding:7px 12px;display:none">Call rebase()</button></div></div>
+      <div class="card ringw"><div class="ring" id="ring"><div id="mRebase">—</div></div><div class="stat"><div class="l">Next rebase</div><div class="v">epoch <span id="mEpoch">0</span></div><div class="s">index <span id="mIndex">—</span> SQUID / SQUID</div><div class="s">ETH <span id="mHype">—</span></div></div></div>
     </div>
     <div class="g4">
       <div class="card stat"><div class="l">Treasury</div><div class="v" id="mTreasury">—</div><div class="s" id="mBacking">—</div></div>
       <div class="card stat"><div class="l">SQUID price</div><div class="v" id="mPrice">—</div><div class="s" id="mMc">—</div></div>
       <div class="card stat"><div class="l">Total staked</div><div class="v" id="mStaked" style="font-size:20px">—</div><div class="s" id="mRatio">—</div></div>
-      <div class="card stat"><div class="l">Runway</div><div class="v" id="mRunway">—</div><div class="s" id="mFree">reward inventory</div></div>
+      <div class="card stat"><div class="l">Runway</div><div class="v" id="mRunway">—</div><div class="s">at current emissions</div></div>
     </div>
     <div class="g2">
       <div class="card"><div class="ph"><span class="pt">Live tape</span><span class="mono tl" id="stRatioLbl"></span></div><div class="bar"><i id="stBar"></i></div>
-        <div class="tape" id="stRows" style="margin-top:12px"><div class="psub">Every stake, unstake, bond and claim on SquidReserve lands on this tape, read from Ink events.</div></div></div>
+        <div class="tape" id="stRows" style="margin-top:12px"><div class="psub">Every stake, bond and unstake hits this tape the moment it is verified on Ink.</div></div></div>
       <div class="card" id="lbPanel" style="display:none"><div class="ph"><span class="pt">Top stakers</span></div><div class="rows" id="lbRows" style="margin-top:8px"></div></div>
-      <div class="card"><div class="ph"><span class="pt">SquidReserve balance sheet</span><a class="mono" id="resLink" target="_blank" rel="noopener">contract ↗</a></div><div class="rows" style="margin-top:8px">
-        <div class="row"><span>Contract holds</span><b id="bHeld">—</b></div><div class="row"><span>Owed to stakers</span><b id="bStk">—</b></div><div class="row"><span>Owed to bonders</span><b id="bOwed">—</b></div><div class="row"><span>Free reward inventory</span><b class="tl" id="bFree">—</b></div><div class="row"><span>Owner can take stakes</span><b class="tl">no, by code</b></div></div></div>
+      <div class="card"><div class="ph"><span class="pt">Treasury coverage</span><a class="mono" id="treLink" target="_blank" rel="noopener">wallet ↗</a></div><div class="rows" style="margin-top:8px">
+        <div class="row"><span>SQUID in the treasury wallet</span><b id="cHeld">—</b></div><div class="row"><span>Owed to stakers</span><b id="cStk">—</b></div><div class="row"><span>Queued payouts</span><b id="cQ">—</b></div><div class="row"><span>Unclaimed bond SQUID</span><b id="cB">—</b></div><div class="row"><span>Covered</span><b class="tl" id="cCov">—</b></div></div>
+        <div class="psub" style="margin-top:10px">Read live from Ink: the treasury's SQUID balance against everything the ledger owes.</div></div>
     </div>
   </section>
 
   <!-- STAKE -->
   <section id="stake" class="hide"><div class="g2">
-    <div class="card"><div class="pt">Stake SQUID</div><div class="psub">Stake into the SquidReserve contract. Your balance compounds every epoch and you can unstake in any block. The first stake asks your wallet to approve SQUID once.</div>
-      <div class="note" id="preStake" style="margin-top:14px">Staking opens the moment SquidReserve goes live on Ink. Bonds open the same block.</div>
+    <div class="card"><div class="pt">Stake SQUID</div><div class="psub">Staking sends your SQUID to the treasury wallet <span class="mono" data-tre>(address shown at launch)</span>, which the SQUID operator controls. The server credits your stake only after it reads the transfer on Ink, and it compounds every 8-hour epoch. Unstaking joins a payout queue that the operator pays from the treasury.</div>
+      <div class="note" id="preStake" style="margin-top:14px">Staking opens the moment $SQUID launches on Ink. ETH bonds open at the same moment.</div>
       <div class="seg"><button class="on" id="segStake">Stake</button><button id="segUnstake">Unstake</button></div>
       <div class="field"><div class="ig"><input id="stakeAmt" type="text" inputmode="decimal" placeholder="0.0"><span class="max" id="stakeMax">MAX</span></div><button class="btn primary" id="stakeBtn">Stake</button></div>
       <div style="margin-top:22px"><div class="stat"><div class="l">Your staked balance</div></div><div class="bignum" id="yStaked">—</div></div></div>
     <div class="card"><div class="pt">Your position</div><div class="rows" style="margin-top:8px">
+      <div class="row" id="yLockRow" style="display:none"><span>Unstake unlocks in</span><b id="yLock" class="tl">—</b></div>
       <div class="row"><span>Wallet balance</span><b id="yBalance">—</b></div><div class="row"><span>Next reward</span><b class="tl" id="yNext">—</b></div><div class="row"><span>APY</span><b class="tl" id="yApy">—</b></div><div class="row"><span>Next rebase</span><b id="yRebase">—</b></div>
       <div class="row"><span>ROI · 5 days</span><b class="tl" id="yRoi5">—</b></div><div class="row"><span>ROI · 7 days</span><b class="tl" id="yRoi7">—</b></div><div class="row"><span>ROI · 30 days</span><b class="tl" id="yRoi30">—</b></div><div class="row"><span>ROI · 1 year</span><b class="tl" id="yRoi1y">—</b></div></div></div>
   </div></section>
 
   <!-- BOND -->
   <section id="bond" class="hide">
-    <div class="card"><div class="ph"><span class="pt">Bond marketplace</span><span class="mono mut">SquidReserve · Ink</span></div>
-      <div class="psub">Send ETH to the contract and receive SQUID below market, vesting linearly. The ETH goes to the treasury in the same transaction, and your wallet sets a minimum payout 1% under the quote.</div>
+    <div class="card"><div class="ph"><span class="pt">Bond marketplace</span><span class="mono mut">paid on Ink · verified on-chain</span></div>
+      <div class="psub">Pay ETH to the treasury wallet and receive SQUID below market, vesting linearly over 5 days. Your wallet sends the payment; the server reads the receipt on Ink and credits the amount that actually arrived. Claims are paid from the treasury.</div>
       <div class="bonds" id="bondCards"></div></div>
     <div class="card"><div class="pt">Your bonds</div><div id="yourBonds"><div class="psub">No active bonds.</div></div></div>
   </section>
 
   <!-- CALCULATOR -->
-  <section id="calc" class="hide"><div class="card"><div class="pt">Staking calculator</div><div class="psub">Project your SQUID at the current rate. Compounding is per 8-hour epoch.</div>
+  <section id="calc" class="hide"><div class="card"><div class="pt">Staking calculator</div><div class="psub">Project your SQUID at the current rate. Compounding is per epoch.</div>
     <div class="g2" style="margin-top:18px"><div><div class="stat"><div class="l">SQUID staked</div></div><div class="field" style="margin-top:8px"><div class="ig"><input id="calcAmt" type="text" inputmode="decimal" value="10000"></div></div></div>
       <div><div class="stat"><div class="l">Days staked · <b id="calcDaysL" class="tl">30</b></div></div><input id="calcDays" type="range" min="1" max="365" value="30" style="width:100%;margin-top:22px"></div></div>
     <div class="g3" style="margin-top:18px"><div class="card stat" style="background:var(--p2)"><div class="l">Projected SQUID</div><div class="v" id="calcOut">—</div><div class="s" id="calcMult">—</div></div>
       <div class="card stat" style="background:var(--p2)"><div class="l">Projected value</div><div class="v" id="calcUsd">—</div><div class="s">at $<span id="calcPrice">—</span> / SQUID</div></div>
       <div class="card stat" style="background:var(--p2)"><div class="l">Profit</div><div class="v tl" id="calcProfit">—</div><div class="s">vs not staking</div></div></div>
-    <p class="note">The projection holds today's rate constant. The APY is paid in more SQUID, so the dollar value moves with the SQUID price.</p></div></section>
+    <p class="note">The projection holds today's rate constant. The APY is an emission rate paid in more SQUID, so the dollar value depends on the SQUID price, which more supply can lower.</p></div></section>
 </main>
 <div class="toast" id="toast"></div>
-<footer class="foot"><div class="wrap"><div class="logo"><img src="/mark.svg" alt="" width="22" height="22">SQUID</div><p>The (3,3) reserve of Ink, Kraken's L2. Stakes, bonds and rewards live in the SquidReserve contract; this site only reads the chain and asks your wallet to sign. <a href="/">Home</a> · <a href="/docs">Docs</a> · squidink.finance</p></div></footer>
+<footer class="foot"><div class="wrap"><div class="logo"><img src="/mark.svg" alt="" width="22" height="22">SQUID</div><p>The (3,3) reserve of Ink, Kraken's L2. Staked SQUID and bond ETH are held in the operator's treasury wallet on Ink. Rebases, the index and vesting run in the SQUID ledger, and unstakes and claims are paid by hand from the treasury. The dashboard shows the treasury's live SQUID balance against what stakers are owed. <a href="/">Home</a> · <a href="/docs">Docs</a></p></div></footer>
 <script src="/app.js"></script>
+<script>fetch('/api/config').then((r)=>r.json()).then((c)=>{document.querySelectorAll('[data-x]').forEach((a)=>{if(c.x){a.href=c.x;a.hidden=false;}});document.querySelectorAll('[data-gh]').forEach((a)=>{if(c.gh){a.href=c.gh;a.hidden=false;}});document.querySelectorAll('[data-tre]').forEach((e)=>{if(/^0x[0-9a-fA-F]{40}$/.test(c.treasury||''))e.textContent=c.treasury;});}).catch(()=>{});</script>
 </body>
 </html>

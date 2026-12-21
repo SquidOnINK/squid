@@ -3,3 +3,4 @@ contracts/out/
 contracts/cache/
 _studio/kit/
 *.env
+data.json

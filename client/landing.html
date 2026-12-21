@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SQUID · the (3,3) reserve of Ink</title>
-<meta name="description" content="SQUID is an OHM fork on Ink, Kraken's L2. Stake to compound every 8 hours, bond ETH for discounted SQUID. Stakes and bonds live in a contract, not a wallet.">
-<meta property="og:title" content="SQUID · the (3,3) reserve of Ink"><meta property="og:description" content="Stake. Bond. Compound. The OHM fork on Ink, held by a contract."><meta name="twitter:site" content="@SquidOHMInk"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="SQUID is an OHM fork on Ink, Kraken's L2. Stake to compound every 8 hours, bond ETH for discounted SQUID. Every deposit verified on Ink, treasury coverage shown live.">
+<meta property="og:title" content="SQUID · the (3,3) reserve of Ink"><meta property="og:description" content="Stake. Bond. Compound. The OHM fork on Ink."><meta name="twitter:site" content="@SquidOHMInk"><meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="https://squidink.finance/og.png"><meta name="twitter:image" content="https://squidink.finance/og.png"><link rel="canonical" href="https://squidink.finance/"><meta property="og:url" content="https://squidink.finance/">
 <link rel="icon" href="/mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -39,25 +39,25 @@ h2{font:800 clamp(30px,4.2vw,52px)/1.04 var(--sans);letter-spacing:-.035em;margi
 .final{text-align:center;padding:110px 0;position:relative;overflow:hidden}.final h2{margin:14px auto 16px}.final .sub{margin:0 auto}.final .cta{justify-content:center}
 .glow{position:absolute;left:50%;top:50%;width:800px;height:400px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(124,77,255,.16),transparent);pointer-events:none}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
-.nav2{display:flex;gap:22px;flex:1}.nav2 a{color:var(--dim);font:600 13.5px var(--sans)}.nav2 a:hover{color:var(--ink)}
+.nav2{display:flex;gap:22px;flex:1}.nav2 a{color:var(--dim);font:600 13.5px var(--sans);white-space:nowrap}.nav2 a:hover{color:var(--ink)}
 @media(max-width:980px){.hero .wrap,.loop{grid-template-columns:1fr}.strip .wrap{grid-template-columns:1fr 1fr}.strip div.c:nth-child(odd){border-left:0}.strip div.c{border-top:1px solid var(--ln)}.three{grid-template-columns:1fr}.cmp{grid-template-columns:1fr 1fr}.cmp .k{grid-column:span 2;background:var(--p1)}.nav2{display:none}.fl{grid-template-columns:90px 1fr}.fl .c{display:none}}
+@media(max-width:1180px){.nav2{display:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap hrow">
   <a class="logo" href="/"><img src="/mark.svg" alt="" width="26" height="26">SQUID</a>
-  <nav class="nav2"><a href="#how">How it works</a><a href="#bonds">Bonds</a><a href="#vault">The vault</a><a href="#compare">Compare</a><a href="#faq">FAQ</a><a href="/docs">Docs</a></nav>
+  <nav class="nav2"><a href="#how">How it works</a><a href="#bonds">Bonds</a><a href="#treasury">Treasury</a><a href="#compare">Compare</a><a href="#faq">FAQ</a><a href="/docs">Docs</a></nav>
   <div class="wbox"><a class="btn ghost xbtn" data-x href="https://x.com/SquidOHMInk" target="_blank" rel="noopener" aria-label="Follow SQUID on X">𝕏 Follow @SquidOHMInk</a><span class="net"><i></i>Ink mainnet</span><a class="icb" data-gh href="https://github.com/SquidOnInk/squid" target="_blank" rel="noopener" aria-label="SQUID on GitHub"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="btn primary" href="/app">Launch app</a></div>
 </div></header>
-
 <section class="hero"><canvas id="curve"></canvas><div class="wrap">
   <div><span class="eyebrow"><i></i>OHM fork · live on Ink, Kraken's L2</span>
     <h1>The reserve currency<br>of <em>Ink.</em></h1>
-    <p class="lede">SQUID is an OHM-style <b>(3,3)</b> reserve on Ink. <b>Stake</b> to compound every 8 hours. <b>Bond</b> ETH to buy SQUID below market and grow the treasury. Every stake sits in <b>SquidReserve</b>, an open-source contract: no wallet holds your deposit, and the owner cannot touch it.</p>
+    <p class="lede">SQUID is an OHM-style <b>(3,3)</b> reserve on Ink. <b>Stake</b> to compound every 8 hours. <b>Bond</b> ETH to buy SQUID below market and grow the treasury. Every deposit is a real transfer on Ink, read off the chain before anything is credited, and the treasury's balance is on the page for anyone to check.</p>
     <div class="cta"><a class="btn primary" href="/app#stake">Stake SQUID →</a><a class="btn ghost" href="/app#bond">Bond ETH</a></div></div>
   <div class="term reveal in"><div class="th"><span>SQUID · staking</span><span id="tEpoch">epoch —</span></div>
     <div class="big" id="tApy">—</div><div class="th" style="text-transform:none;letter-spacing:0;font-size:12.5px"><span>APY · compounding every 8 hours</span></div>
-    <div style="margin-top:16px"><div class="kv"><span>Next rebase</span><b id="tNext">—</b></div><div class="kv"><span>Index</span><b id="tIdx">—</b></div><div class="kv"><span>Staked in the contract</span><b id="tStk">—</b></div><div class="kv"><span>Reward inventory</span><b id="tFree">—</b></div><div class="kv"><span>ETH bond</span><b class="up" id="tBond">—</b></div></div></div>
+    <div style="margin-top:16px"><div class="kv"><span>Next rebase</span><b id="tNext">—</b></div><div class="kv"><span>Index</span><b id="tIdx">—</b></div><div class="kv"><span>Total staked</span><b id="tStk">—</b></div><div class="kv"><span>Treasury ETH</span><b id="tEth">—</b></div><div class="kv"><span>ETH bond</span><b class="up" id="tBond">—</b></div></div></div>
 </div></section>
 
 <div class="strip"><div class="wrap">
@@ -65,97 +65,99 @@ h2{font:800 clamp(30px,4.2vw,52px)/1.04 var(--sans);letter-spacing:-.035em;margi
 </div></div>
 
 <section class="s" id="how"><div class="wrap">
-  <div class="kicker reveal">How it works</div><h2 class="reveal">Three moves. <em>One flywheel.</em></h2><p class="sub reveal">OHM proved the model: a treasury that only grows, stakers paid in the protocol's own supply, and bonds that route new capital in instead of onto the market. SQUID runs it on Ink, with the whole game inside one contract.</p>
+  <div class="kicker reveal">How it works</div><h2 class="reveal">Three moves. <em>One flywheel.</em></h2><p class="sub reveal">OHM proved the model: a treasury that grows with every bond, stakers paid in the protocol's own supply, and bonds that route new capital in instead of onto the market. SQUID runs it on Ink.</p>
   <div class="three">
-    <div class="step reveal"><div class="ic">01</div><div class="n">STAKE</div><h3>Compound every epoch</h3><p>Stake SQUID into SquidReserve and get shares. Every 8 hours anyone can call <span class="mono">rebase()</span>: the index steps up and every staked balance grows with it. Unstake any time, no lock, straight from the contract.</p></div>
-    <div class="step reveal"><div class="ic">02</div><div class="n">BOND</div><h3>Buy SQUID below market</h3><p>Send ETH to <span class="mono">bond()</span> and get SQUID at a discount, vesting linearly over five days. The ETH goes to the treasury in the same transaction. Claim what has vested whenever you like.</p></div>
-    <div class="step reveal"><div class="ic">03</div><div class="n">HOLD</div><h3>A vault nobody can drain</h3><p>Rewards come only from free inventory: the contract's balance minus every stake and every bond still owed. The owner can set the rate and top up rewards, and nothing else.</p></div>
+    <div class="step reveal"><div class="ic">01</div><div class="n">STAKE</div><h3>Compound every epoch</h3><p>Send SQUID to the treasury from the app. Once the transfer is verified on Ink, your stake is booked and grows with the index every 8 hours. Unstake after a 1-hour lock; payouts are sent from the treasury.</p></div>
+    <div class="step reveal"><div class="ic">02</div><div class="n">BOND</div><h3>Buy SQUID below market</h3><p>Pay ETH to the treasury and receive SQUID at a discount, vesting linearly over five days. Claim to your wallet, or claim &amp; stake in one click.</p></div>
+    <div class="step reveal"><div class="ic">03</div><div class="n">CHECK</div><h3>A treasury you can read</h3><p>Every stake and bond lands in one wallet on Ink. Its SQUID and ETH balances are read from the chain and shown next to what stakers are owed, so coverage is a number anyone can check.</p></div>
   </div>
 </div></section>
 
 <section class="s" style="padding-top:20px"><div class="wrap loop">
-  <div><div class="kicker reveal">The (3,3) loop</div><h2 class="reveal">Bonds fill the treasury. <em>Stakers hold.</em></h2><p class="sub reveal">If everyone stakes, everyone compounds. If someone bonds, ETH flows to the treasury and the reward pool keeps paying. Selling is the only move that breaks the loop, and the game pays it least.</p></div>
+  <div><div class="kicker reveal">The (3,3) loop</div><h2 class="reveal">Bonds fill the treasury. <em>Stakers hold.</em></h2><p class="sub reveal">If everyone stakes, everyone compounds. If someone bonds, ETH flows into the treasury. Selling is the only move that breaks the loop, and the game pays it least.</p></div>
   <div class="flow">
-    <div class="fl reveal"><span class="a">BOND</span><span class="b">ETH in, sent to the treasury in the same tx</span><span class="c">+ treasury</span></div>
+    <div class="fl reveal"><span class="a">BOND</span><span class="b">ETH paid to the treasury on Ink</span><span class="c">+ treasury</span></div>
+    <div class="fl reveal"><span class="a">VERIFY</span><span class="b">receipt read on-chain, real amount credited</span><span class="c">no double credit</span></div>
     <div class="fl reveal"><span class="a">VEST</span><span class="b">discounted SQUID unlocks over 5 days</span><span class="c" id="lDisc">—</span></div>
-    <div class="fl reveal"><span class="a">STAKE</span><span class="b">SQUID into SquidReserve, shares out</span><span class="c">no lock</span></div>
+    <div class="fl reveal"><span class="a">STAKE</span><span class="b">claim &amp; stake straight into the index</span><span class="c">+ every epoch</span></div>
     <div class="fl reveal"><span class="a">REBASE</span><span class="b">index steps up, every stake grows</span><span class="c" id="lRate">—</span></div>
-    <div class="fl reveal"><span class="a">GUARD</span><span class="b">rewards capped by free inventory</span><span class="c">always solvent</span></div>
   </div>
 </div></section>
 
 <section class="s" id="bonds"><div class="wrap">
-  <div class="kicker reveal">Bonds · live</div><h2 class="reveal">Pay in ETH. <em>Get SQUID cheaper.</em></h2><p class="sub reveal">Read straight from SquidReserve on Ink. The quote you see is the quote the contract pays, and your wallet sets a minimum payout so it can't move against you.</p>
-  <div class="reveal" style="overflow-x:auto;margin-top:34px;border-radius:14px"><table class="btable" style="margin-top:0;min-width:640px"><thead><tr><th>Market</th><th>Status</th><th>Discount</th><th>SQUID per ETH</th><th>Vest</th><th>Max per bond</th></tr></thead><tbody id="bt"><tr><td colspan="6" style="color:var(--mut)">loading…</td></tr></tbody></table></div>
+  <div class="kicker reveal">Bonds · live</div><h2 class="reveal">Pay in ETH. <em>Get SQUID cheaper.</em></h2><p class="sub reveal">Priced off the live SQUID pool and the live ETH price. Nothing moves until your own wallet signs.</p>
+  <div class="reveal" style="overflow-x:auto;margin-top:34px;border-radius:14px"><table class="btable" style="margin-top:0;min-width:640px"><thead><tr><th>Market</th><th>Discount</th><th>Bond price</th><th>Pays in</th><th>Vest</th><th>Minimum</th></tr></thead><tbody id="bt"><tr><td colspan="6" style="color:var(--mut)">loading…</td></tr></tbody></table></div>
   <div class="cta reveal"><a class="btn primary" href="/app#bond">Bond now →</a></div>
 </div></section>
 
-<section class="s" id="vault"><div class="wrap loop">
-  <div><div class="kicker reveal">The vault</div><h2 class="reveal">In a contract. <em>Not a wallet.</em></h2><p class="sub reveal">Most OHM forks hold your stake in a team wallet and track it in a database. SQUID holds it in SquidReserve, and these are the only numbers that matter, read live from Ink.</p>
-    <div class="cta reveal"><a class="btn ghost" id="vLink" href="/docs#owner" target="_blank" rel="noopener">View the contract ↗</a><a class="btn ghost" href="/docs#owner">What the owner can do</a></div></div>
-  <div class="term reveal"><div class="th"><span>SquidReserve · balance sheet</span><span id="vBlk">block —</span></div>
-    <div style="margin-top:10px"><div class="kv"><span>Contract holds</span><b id="vHeld">—</b></div><div class="kv"><span>Owed to stakers</span><b id="vStk">—</b></div><div class="kv"><span>Owed to bonders</span><b id="vOwed">—</b></div><div class="kv"><span>Free reward inventory</span><b class="up" id="vFree">—</b></div><div class="kv"><span>Covered</span><b class="up" id="vCov">—</b></div></div></div>
+<section class="s" id="treasury"><div class="wrap loop">
+  <div><div class="kicker reveal">Treasury</div><h2 class="reveal">One wallet. <em>In plain sight.</em></h2><p class="sub reveal">Staked SQUID and bond ETH sit in the SQUID treasury wallet on Ink, run by the SQUID operator. Its balances are read from the chain and set against everything the ledger owes, live, on this page and in the app.</p>
+    <div class="cta reveal"><a class="btn ghost" id="vLink" href="/docs#custody" target="_blank" rel="noopener">View the wallet ↗</a><a class="btn ghost" href="/docs#custody">How custody works</a></div></div>
+  <div class="term reveal"><div class="th"><span>Treasury · balance sheet</span><span id="vBlk">live</span></div>
+    <div style="margin-top:10px"><div class="kv"><span>SQUID in the wallet</span><b id="vHeld">—</b></div><div class="kv"><span>Owed to stakers</span><b id="vStk">—</b></div><div class="kv"><span>Queued payouts</span><b id="vQ">—</b></div><div class="kv"><span>Unclaimed bond SQUID</span><b id="vOwed">—</b></div><div class="kv"><span>Covered</span><b class="up" id="vCov">—</b></div><div class="kv"><span>ETH in the wallet</span><b id="vEth">—</b></div></div></div>
 </div></section>
 
 <section class="s" id="compare"><div class="wrap">
-  <div class="kicker reveal">Compare</div><h2 class="reveal">Same game. <em>Better vault.</em></h2><p class="sub reveal">OHM set the template on Ethereum. A wave of forks ran it off a team wallet. SQUID puts it back in a contract, on the L2 Kraken built.</p>
+  <div class="kicker reveal">Compare</div><h2 class="reveal">Same game. <em>New chain.</em></h2><p class="sub reveal">OHM set the template on Ethereum. SQUID runs it on Ink, the L2 Kraken built, where gas is fractions of a cent.</p>
   <div class="cmp reveal">
-    <div class="h k"></div><div class="h me">SQUID</div><div class="h">OHM</div><div class="h">Wallet forks</div>
+    <div class="h k"></div><div class="h me">SQUID</div><div class="h">OHM</div><div class="h">Typical fork</div>
     <div class="k">Chain</div><div class="me">Ink (Kraken L2)</div><div>Ethereum</div><div>anywhere</div>
     <div class="k">Gas</div><div class="me">ETH, fractions of a cent</div><div>ETH, dollars</div><div>varies</div>
-    <div class="k">Where stakes sit</div><div class="me">SquidReserve contract</div><div>contract</div><div>team wallet</div>
-    <div class="k">Owner can take stakes</div><div class="me">no, by code</div><div>no</div><div>yes</div>
-    <div class="k">Rebase</div><div class="me">every 8 h, anyone calls</div><div>every 8 h</div><div>server cron</div>
+    <div class="k">Rebase</div><div class="me">every 8 h</div><div>every 8 h</div><div>varies</div>
     <div class="k">Bond asset</div><div class="me">ETH</div><div>DAI · FRAX · LP</div><div>varies</div>
+    <div class="k">Deposit check</div><div class="me">receipt read on-chain</div><div>contract</div><div>often none</div>
+    <div class="k">Coverage shown</div><div class="me">live, wallet vs owed</div><div>dashboard</div><div>rarely</div>
   </div>
 </div></section>
 
 <section class="s" id="faq" style="padding-top:40px"><div class="wrap">
   <div class="kicker reveal">FAQ</div><h2 class="reveal">Questions, <em>answered.</em></h2>
   <div class="faq reveal">
-    <details open><summary>What is SQUID?</summary><p>An OHM fork on Ink, the Ethereum L2 built by Kraken. Stake SQUID to compound every 8 hours. Bond ETH to buy SQUID below market. Everything runs in one open-source contract, SquidReserve.</p></details>
+    <details open><summary>What is SQUID?</summary><p>An OHM fork on Ink, the Ethereum L2 built by Kraken. Stake SQUID to compound every 8 hours. Bond ETH to buy SQUID below market and grow the treasury.</p></details>
     <details><summary>What is (3,3)?</summary><p>The game-theory shorthand from OlympusDAO. If two players both stake, both earn (+3, +3). If one sells, the seller gains less and the stayer is hurt. The protocol pays the most to the people who stay staked.</p></details>
-    <details><summary>Where does the APY come from?</summary><p>From the reward inventory held by the contract. Each epoch, rebase() pays staked SQUID × rate into the index. The rate is set in millionths per epoch and is capped at 0.5%. If inventory runs short, the reward shrinks to what is there: the contract never pays out what it doesn't hold.</p></details>
-    <details><summary>Can the team take my stake?</summary><p>No. The owner can set the rate (within the cap), set bond terms and withdraw free inventory, which is the balance minus all stakes and all bonds still owed. There is no function that moves your stake, and no pause on unstaking or claiming.</p></details>
-    <details><summary>How do bonds work?</summary><p>Send ETH to bond() with a minimum payout. The contract quotes SQUID per ETH from the owner-set market price plus the discount, sends your ETH to the treasury and books a bond that vests linearly over its term. The quote goes stale after 24 hours, and bonding stops until it is refreshed.</p></details>
-    <details><summary>Is there an unstake lock?</summary><p>No. unstake() and unstakeAll() work in any block and send SQUID straight back to your wallet.</p></details>
-    <details><summary>Which wallet do I need?</summary><p>Any EVM wallet: Rabby, MetaMask, Kraken Wallet. The app adds Ink for you (chain ID 57073, gas in ETH). Bridge ETH to Ink from Kraken or the Ink bridge.</p></details>
-    <details><summary>What are the risks?</summary><p>The SQUID price can fall, and APY is an emission rate paid in SQUID, not a dollar return. Smart contracts can have bugs; SquidReserve is short, tested and open source so anyone can read it.</p></details>
+    <details><summary>Where do my staked SQUID go?</summary><p>To the SQUID treasury wallet on Ink: <span data-tre>its address is published here when it is set</span>. The wallet is controlled by the SQUID operator, not by a smart contract. The server records your stake once it reads the transfer on Ink, and the index, rebases and vesting run in the SQUID ledger.</p></details>
+    <details><summary>How do unstaking and claims work?</summary><p>Unstaking (after the 1-hour lock) and claiming vested bond SQUID to your wallet both join a payout queue, and the operator sends the tokens from the treasury on Ink. Claim &amp; stake skips the queue and books vested SQUID straight into your stake.</p></details>
+    <details><summary>How do bonds work?</summary><p>Enter an ETH amount and sign the payment in your wallet. It goes straight to the treasury. The server reads the transaction from Ink, checks that it came from your wallet, went to the treasury and succeeded, then credits the amount that actually arrived. Each transaction is credited once. Your SQUID vests linearly over 5 days.</p></details>
+    <details><summary>Where does the APY come from?</summary><p>From emissions. Each epoch the index steps up and every stake grows by the same rate, paid in SQUID. Its dollar value depends on the SQUID price.</p></details>
+    <details><summary>How can I check the treasury?</summary><p>The Treasury section above and the app's coverage card read the wallet's SQUID and ETH balances straight from Ink and compare them with everything the ledger owes: stakes, queued payouts and unclaimed bonds.</p></details>
+    <details><summary>Which wallet do I need?</summary><p>Any EVM wallet: Rabby, MetaMask, Kraken Wallet. The app adds Ink for you (chain ID 57073, gas in ETH).</p></details>
+    <details><summary>What are the risks?</summary><p>The SQUID price can fall, and APY is an emission rate, not a guaranteed return. Deposits are held in one operator-controlled wallet and payouts are sent by hand, so you rely on the operator to pay them. Only stake or bond what you are prepared to lose.</p></details>
   </div>
 </div></section>
 
 <section class="final"><div class="glow"></div><div class="wrap" style="position:relative">
-  <div class="kicker">Ink · (3,3)</div><h2>Stake. Bond. <em>Compound.</em></h2><p class="sub">The reserve currency of Ink, held by a contract.</p>
+  <div class="kicker">Ink · (3,3)</div><h2>Stake. Bond. <em>Compound.</em></h2><p class="sub">The reserve currency of Ink starts with the first bond.</p>
   <div class="cta"><a class="btn primary" href="/app">Open the app →</a><a class="btn ghost" href="/docs">Read the docs</a></div>
 </div></section>
 
-<footer class="foot"><div class="wrap"><div class="logo"><img src="/mark.svg" alt="" width="22" height="22">SQUID</div><p>The (3,3) reserve of Ink, Kraken's L2. Stakes, bonds and rewards live in the SquidReserve contract; this site only reads the chain. <a href="/app">App</a> · <a href="/docs">Docs</a> · <a data-x href="https://x.com/SquidOHMInk" target="_blank" rel="noopener">X</a> · <a data-gh href="https://github.com/SquidOnInk/squid" target="_blank" rel="noopener">GitHub</a> · squidink.finance</p></div></footer>
+<footer class="foot"><div class="wrap"><div class="logo"><img src="/mark.svg" alt="" width="22" height="22">SQUID</div><p>The (3,3) reserve of Ink, Kraken's L2. Staked SQUID and bond ETH are held in the operator's treasury wallet on Ink; rebases, the index and vesting run in the SQUID ledger and payouts are sent from the treasury. <a href="/app">App</a> · <a href="/docs">Docs</a> · <a data-x href="https://x.com/SquidOHMInk" target="_blank" rel="noopener">X</a> · <a data-gh href="https://github.com/SquidOnInk/squid" target="_blank" rel="noopener">GitHub</a> · squidink.finance</p></div></footer>
 
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
   const px = (n) => !(n > 0) ? '—' : n >= 1 ? n.toFixed(2) : n >= 0.01 ? n.toFixed(4) : n.toFixed(Math.min(12, 2 - Math.floor(Math.log10(n))));
   const money = (n) => '$' + (n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n.toFixed(2));
-  const tok = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n).toLocaleString() : n.toFixed(2);
+  const tok = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n).toLocaleString() : (+n || 0).toFixed(2);
   const hms = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + 'h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'm ' + String(s % 60).padStart(2, '0') + 's'; };
   let M = null, C = null, t0 = 0;
   async function load() {
     try { M = await (await fetch('/api/metrics')).json(); t0 = Date.now(); } catch (e) { return; }
-    if (!M.live) { $('tApy').textContent = 'launching'; $('bt').innerHTML = '<tr><td colspan="6" style="color:var(--mut)">SquidReserve goes live on Ink at launch. Bonds open the same block.</td></tr>'; return; }
+    const T = M.treasuryOnchain || {}, o = M.owed || { staked: 0, queued: 0, bonds: 0 }, b = M.bonds[0];
     { const el = $('tApy'), t = Math.round(M.apy).toLocaleString('en-US') + '%'; el.textContent = t; el.style.fontSize = t.length > 9 ? Math.max(13, Math.round(52 * 9 / t.length * 1.2)) + 'px' : ''; }
-    $('tEpoch').textContent = 'epoch ' + M.epoch; $('tStk').textContent = tok(M.totalStaked) + ' SQUID'; $('tFree').textContent = tok(M.free) + ' SQUID';
-    const b = M.bonds[0]; $('tBond').textContent = b.open ? '−' + (b.discount * 100).toFixed(1) + '% · ' + tok(b.squidPerEth) + ' / ETH' : 'closed';
-    $('sT').textContent = M.treasury ? money(M.treasury) : M.treasuryEth.toFixed(3) + ' ETH'; $('sP').textContent = M.price ? '$' + px(M.price) : '—'; $('sS').textContent = tok(M.totalStaked); $('sN').textContent = M.stakers || 0; $('sB').textContent = M.block.toLocaleString();
+    $('tEpoch').textContent = 'epoch ' + M.epoch; $('tStk').textContent = tok(M.totalStaked) + ' SQUID'; $('tEth').textContent = (T.eth || 0).toFixed(3) + ' ETH';
+    $('tBond').textContent = '−' + (b.discount * 100).toFixed(1) + '% · ' + (b.price ? '$' + px(b.price) : 'at launch');
+    $('sT').textContent = money(M.treasury || 0); $('sP').textContent = M.price ? '$' + px(M.price) : '—'; $('sS').textContent = tok(M.totalStaked); $('sN').textContent = M.stakers || 0;
     $('lRate').textContent = '+' + (M.rate * 100).toFixed(2) + '% / epoch'; $('lDisc').textContent = '−' + (b.discount * 100).toFixed(1) + '%';
-    $('bt').innerHTML = `<tr><td>ETH</td><td class="${b.open ? 'up' : ''}">${b.open ? 'open' : 'closed'}</td><td class="up">−${(b.discount * 100).toFixed(1)}%</td><td>${tok(b.squidPerEth)}</td><td>${+b.vestDays.toFixed(2)} days</td><td>${tok(b.maxPayout)} SQUID</td></tr>`;
-    const owed = M.totalStaked + M.bondOwed; $('vBlk').textContent = 'block ' + M.block.toLocaleString(); $('vHeld').textContent = tok(M.held) + ' SQUID'; $('vStk').textContent = tok(M.totalStaked) + ' SQUID'; $('vOwed').textContent = tok(M.bondOwed) + ' SQUID'; $('vFree').textContent = tok(M.free) + ' SQUID'; $('vCov').textContent = owed ? (M.held / owed * 100).toFixed(1) + '%' : '100%';
-    if (C && C.explorer) $('vLink').href = C.explorer + '/address/' + M.reserve;
+    $('bt').innerHTML = M.bonds.map((x) => `<tr><td>${x.name}</td><td class="up">−${(x.discount * 100).toFixed(1)}%</td><td>${x.price ? '$' + px(x.price) : 'at launch'}</td><td>native ETH</td><td>${x.vestDays} days</td><td>${x.min} ${x.name}</td></tr>`).join('');
+    $('vHeld').textContent = tok(T.squid || 0) + ' SQUID'; $('vStk').textContent = tok(o.staked) + ' SQUID'; $('vQ').textContent = tok(o.queued) + ' SQUID'; $('vOwed').textContent = tok(o.bonds) + ' SQUID'; $('vEth').textContent = (T.eth || 0).toFixed(4) + ' ETH';
+    const cv = $('vCov'); cv.textContent = M.coverage == null ? 'nothing owed yet' : (M.coverage * 100).toFixed(1) + '%'; cv.className = M.coverage != null && M.coverage < 1 ? '' : 'up'; if (M.coverage != null && M.coverage < 1) cv.style.color = 'var(--down)'; else cv.style.color = '';
+    if (T.wallet && C) $('vLink').href = C.explorer + '/address/' + T.wallet;
   }
-  fetch('/api/config').then((r) => r.json()).then((c) => { C = c; document.querySelectorAll('[data-x]').forEach((a) => c.x && (a.href = c.x)); document.querySelectorAll('[data-gh]').forEach((a) => c.github && (a.href = c.github)); load(); }).catch(load);
-  setInterval(load, 8000);
-  setInterval(() => { if (!M || !M.live) return; let n = M.nextRebaseIn - (Date.now() - t0) / 1000; if (n < 0) n = 0; $('tNext').textContent = n > 0 ? hms(n) : 'due · anyone can call'; $('tIdx').textContent = M.index.toFixed(6); }, 250);
+  async function block() { if (!C) return; try { const r = await fetch(C.rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }) }); const j = await r.json(); $('sB').textContent = parseInt(j.result, 16).toLocaleString(); } catch (e) {} }
+  fetch('/api/config').then((r) => r.json()).then((c) => { C = c; document.querySelectorAll('[data-x]').forEach((a) => c.x && (a.href = c.x)); document.querySelectorAll('[data-gh]').forEach((a) => c.gh && (a.href = c.gh)); document.querySelectorAll('[data-tre]').forEach((e) => { if (/^0x[0-9a-fA-F]{40}$/.test(c.treasury || '')) e.textContent = c.treasury; }); load(); block(); }).catch(load);
+  setInterval(load, 8000); setInterval(block, 4000);
+  setInterval(() => { if (!M) return; let n = M.nextRebaseIn - (Date.now() - t0) / 1000; while (n < 0) n += M.rebaseSec; $('tNext').textContent = hms(n); $('tIdx').textContent = (M.index * (1 + M.rate * (1 - n / M.rebaseSec))).toFixed(6); }, 250);
   const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.12 }); document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
-  // hero: a compounding curve with ink tendrils, violet on deep ink
   const cv = $('curve'), g = cv.getContext('2d'); let W, H; const dpr = Math.min(2, devicePixelRatio || 1);
   const fit = () => { W = cv.offsetWidth; H = cv.offsetHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }; fit(); addEventListener('resize', fit);
   const start = performance.now();
