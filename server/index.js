@@ -13,7 +13,7 @@ const config = () => ({
   chain: { ...NET, rpc: process.env.RPC_URL || NET.rpc, chainId: Number(process.env.CHAIN_ID || NET.chainId) },
   reserve: process.env.RESERVE_ADDR || '',
   squid: process.env.SQUID_ADDR || '',
-  x: process.env.X_URL || '',
+  x: process.env.X_URL || 'https://x.com/SquidOnInk',
   github: process.env.GITHUB_URL || 'https://github.com/SquidOnInk/squid',
 });
 
