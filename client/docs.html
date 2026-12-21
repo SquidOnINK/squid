@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQUID docs — the (3,3) reserve of Ink</title>
+<link rel="canonical" href="https://squidink.finance/docs">
+<meta property="og:url" content="https://squidink.finance/docs">
+<meta property="og:image" content="https://squidink.finance/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://squidink.finance/og.png">
+<link rel="icon" href="/mark.svg">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><img src="/mark.svg" alt=""><span>SQUID</span></a><nav><a href="/">Home</a><a href="/#stake">Stake</a></nav></header>
+<main class="docs">
+<h2><span class="num">書</span> SquidReserve</h2>
+<p>One contract on Ink (chain 57073) holds every stake, every owed bond and the reward inventory. Source: <code>contracts/src/SquidReserve.sol</code>, tests in <code>contracts/test</code>.</p>
+<h3 id="staking">Staking</h3>
+<p><code>stake(amount)</code> mints shares at the current index; <code>balanceOf(user)</code> = shares × index. <code>unstake(amount)</code> and <code>unstakeAll()</code> return SQUID. Neither can be paused.</p>
+<h3 id="rebase">Rebase</h3>
+<p>Epochs are 8 hours. <code>rebase()</code> is permissionless and catches up to 30 missed epochs. Each epoch: reward = staked × rate, capped at the free inventory; index += index × reward / staked.</p>
+<h3 id="bonds">Bonds</h3>
+<p><code>bond(minPayout)</code> takes ETH and owes SQUID at <code>squidPerEth / (1 − discount)</code>, vesting linearly over <code>vestSeconds</code>. ETH goes to the treasury. Bonds revert if the price is older than 24h, if the payout exceeds <code>maxPayout</code>, or if free inventory cannot cover it. <code>claim()</code> pays what has vested.</p>
+<h3 id="owner">What the owner can and cannot do</h3>
+<table>
+<tr><th>Can</th><th>Cannot</th></tr>
+<tr><td>Set rate, max 0.5% per epoch</td><td>Move staked SQUID</td></tr>
+<tr><td>Open/close bonds, set price, discount (≤30%), vest (1–30 days), max payout</td><td>Move SQUID owed to bonders</td></tr>
+<tr><td>Withdraw free reward inventory</td><td>Pause unstaking or claims</td></tr>
+<tr><td>Change treasury and owner</td><td>Mint SQUID</td></tr>
+</table>
+<h3 id="invariant">Invariant</h3>
+<p><code>balanceOf(reserve) ≥ staked() + bondOwed()</code> after every call. The site shows both sides live.</p>
+</main>
+<footer><span>SQUID · the (3,3) reserve of Ink</span></footer>
+</body>
+</html>

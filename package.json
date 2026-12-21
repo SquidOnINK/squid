@@ -1,0 +1,9 @@
+{
+  "name": "squid",
+  "version": "1.0.0",
+  "description": "SQUID ($SQUID) — the OHM-style (3,3) reserve of Ink. Stake for sSQUID that grows every 8h epoch; bond ETH for discounted SQUID. Stakes sit in a contract nobody can drain.",
+  "main": "server/index.js",
+  "scripts": { "start": "node server/index.js", "test": "cd contracts && forge test" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

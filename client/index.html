@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQUID — the (3,3) reserve of Ink</title>
+<meta name="description" content="SQUID is an OHM fork on Ink. Stake $SQUID for sSQUID that compounds every 8 hours; bond ETH for discounted SQUID. Every stake sits in a contract no one can drain.">
+<meta property="og:title" content="SQUID — the (3,3) reserve of Ink">
+<meta property="og:description" content="OHM fork on Ink. Stake, compound every 8h, bond ETH. Stakes held by contract, not by a wallet.">
+<link rel="canonical" href="https://squidink.finance/">
+<meta property="og:url" content="https://squidink.finance/">
+<meta property="og:image" content="https://squidink.finance/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://squidink.finance/og.png">
+<link rel="icon" href="/mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="brush"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter>
+  <filter id="bleed"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+</svg>
+
+<header class="top">
+  <a class="brand" href="/"><img src="/mark.svg" alt=""><span>SQUID</span></a>
+  <nav>
+    <a href="#reserve">Reserve</a><a href="#stake">Stake</a><a href="#bond">Bond</a><a href="#how">How it works</a><a href="/docs">Docs</a>
+    <a id="xlink" class="ico" hidden target="_blank" rel="noopener" aria-label="X">𝕏</a>
+    <a id="ghlink" class="ico" hidden target="_blank" rel="noopener" aria-label="GitHub">GH</a>
+  </nav>
+  <button id="connect" class="seal-btn">Connect</button>
+</header>
+
+<main>
+<section class="hero">
+  <div class="vert" aria-hidden="true">墨の準備金</div>
+  <div class="hero-copy">
+    <p class="kicker">An OHM fork on Ink · chain 57073</p>
+    <h1>Ink that<br><em>spreads</em><br>while you sleep.</h1>
+    <p class="lede">Stake <b>$SQUID</b>, hold <b>sSQUID</b>, and your balance grows every eight hours. Bond ETH for SQUID below market. Every stake sits inside the reserve contract on Ink: the team can tune rates, but cannot move a single staked token.</p>
+    <div class="cta"><a href="#stake" class="seal-btn big">Stake SQUID</a><a href="#how" class="ghost">Read the scroll →</a></div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 400 420">
+      <g filter="url(#brush)" fill="none" stroke="#160b33" stroke-linecap="round">
+        <circle cx="200" cy="190" r="150" stroke-width="16" stroke-dasharray="860 80" opacity=".92"/>
+      </g>
+      <g filter="url(#brush)" fill="#160b33">
+        <path d="M200 70c-44 0-70 38-70 82 0 30 14 48 30 58-10 22-32 40-58 46 28 6 50-4 66-20 0 28-10 48-28 66 28-4 48-26 54-52 6 26 26 48 54 52-18-18-28-38-28-66 16 16 38 26 66 20-26-6-48-24-58-46 16-10 30-28 30-58 0-44-26-82-70-82z"/>
+      </g>
+      <circle cx="178" cy="150" r="9" fill="#f6f3ff"/><circle cx="222" cy="150" r="9" fill="#f6f3ff"/>
+      <g fill="#160b33" opacity=".5" filter="url(#bleed)"><circle cx="90" cy="360" r="5"/><circle cx="320" cy="380" r="7"/><circle cx="300" cy="60" r="3"/><circle cx="60" cy="120" r="4"/></g>
+      <g transform="translate(318 300) rotate(-8)"><rect width="62" height="62" rx="4" fill="#7132f5"/><text x="31" y="28" text-anchor="middle" font-family="Shippori Mincho" font-weight="800" font-size="19" fill="#f6f3ff">三三</text><text x="31" y="50" text-anchor="middle" font-family="Shippori Mincho" font-weight="800" font-size="15" fill="#f6f3ff">(3,3)</text></g>
+    </svg>
+  </div>
+</section>
+
+<hr class="stroke">
+
+<section id="reserve" class="ledger">
+  <h2><span class="num">一</span> The reserve, read from Ink</h2>
+  <p class="note" id="status">Reading the chain…</p>
+  <div class="cells">
+    <div><label>Staked SQUID</label><b id="m-staked">—</b></div>
+    <div><label>Reward inventory</label><b id="m-free">—</b></div>
+    <div><label>Rate per epoch</label><b id="m-rate">—</b></div>
+    <div><label>APY (compounded, 1095 epochs)</label><b id="m-apy">—</b></div>
+    <div><label>Index</label><b id="m-index">—</b></div>
+    <div><label>Epoch · next rebase</label><b id="m-epoch">—</b></div>
+    <div><label>Owed to bonders</label><b id="m-owed">—</b></div>
+    <div><label>Contract holds</label><b id="m-held">—</b></div>
+  </div>
+  <p class="fine">“Contract holds” is <code>balanceOf(reserve)</code>, read live. It is always at least staked + owed: the contract refuses any withdrawal that would break that. <a id="reserve-link" target="_blank" rel="noopener">View the contract</a></p>
+</section>
+
+<section class="desk">
+  <article id="stake" class="sheet">
+    <h2><span class="num">二</span> Stake</h2>
+    <p class="mine">Wallet <b id="u-wallet">—</b> · sSQUID <b id="u-staked">—</b></p>
+    <div class="field"><input id="stake-amt" inputmode="decimal" placeholder="0.0"><button class="max" data-max="wallet">max</button></div>
+    <div class="row"><button id="do-stake" class="seal-btn">Stake</button><button id="do-unstake" class="ghost-btn">Unstake</button><button id="do-unstake-all" class="ghost-btn">Unstake all</button></div>
+    <p class="fine">Staking asks for one approval the first time. Unstaking is never paused: there is no switch for it in the contract.</p>
+  </article>
+  <article id="bond" class="sheet">
+    <h2><span class="num">三</span> Bond ETH</h2>
+    <p class="mine">Bonds <b id="b-open">—</b> · price <b id="b-price">—</b> · discount <b id="b-disc">—</b> · vest <b id="b-vest">—</b></p>
+    <div class="field"><input id="bond-amt" inputmode="decimal" placeholder="0.0 ETH"><span class="unit">ETH</span></div>
+    <p class="quote">You receive ≈ <b id="b-quote">—</b> SQUID, vesting linearly.</p>
+    <div class="row"><button id="do-bond" class="seal-btn">Bond</button><button id="do-claim" class="ghost-btn">Claim <span id="b-claim">0</span></button></div>
+    <p class="fine">Bond ETH goes to the treasury and buys SQUID liquidity. The SQUID you are owed is reserved in the contract the moment you bond.</p>
+  </article>
+</section>
+
+<hr class="stroke">
+
+<section id="how" class="scroll">
+  <h2><span class="num">四</span> How the ink spreads</h2>
+  <ol>
+    <li><b>Stake.</b> SQUID goes into <code>SquidReserve</code>. You get shares; <code>balanceOf</code> = shares × index.</li>
+    <li><b>Rebase.</b> Every 8 hours anyone can call <code>rebase()</code>. The index rises by the rate, paid from the reward inventory the contract holds. Your sSQUID grows without a claim.</li>
+    <li><b>Compound.</b> At 0.3% an epoch, 1095 epochs a year, 1.003<sup>1095</sup> ≈ 26.5×. That is the (3,3) math: everyone staked, everyone compounding.</li>
+    <li><b>Bond.</b> Pay ETH, get SQUID at a discount, vesting over days. Treasury ETH backs the pool; bonders' SQUID is locked aside for them.</li>
+    <li><b>Can't be drained.</b> The owner key can change rate (capped at 0.5%/epoch) and bond terms, and withdraw only unused reward inventory. Stakes and owed bonds cannot leave except to the staker or bonder.</li>
+  </ol>
+  <div class="faq" id="faq">
+    <details><summary>Why Ink?</summary><p>Ink is Kraken's OP-stack L2: ETH gas, one-second blocks, and no OHM fork yet. SQUID is the first (3,3) reserve there.</p></details>
+    <details><summary>Why “squid”?</summary><p>Squids make ink. Ink is the chain. Disturb one and it clouds the water; stake and it spreads.</p></details>
+    <details><summary>What happens when inventory runs out?</summary><p>Each rebase pays at most what is free in the contract, so the index stops rising before it promises SQUID that is not there. Stakes stay whole.</p></details>
+    <details><summary>Is the code public?</summary><p>Yes, the contract and its tests are open source. Read <code>contracts/src/SquidReserve.sol</code>.</p></details>
+  </div>
+</section>
+</main>
+
+<footer><span>SQUID · the (3,3) reserve of Ink · squidink.finance</span><span id="foot-ca"></span><a href="/docs">docs</a></footer>
+<div id="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>
