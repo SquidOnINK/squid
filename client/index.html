@@ -1,120 +1,110 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SQUID — the (3,3) reserve of Ink</title>
-<meta name="description" content="SQUID is an OHM fork on Ink. Stake $SQUID for sSQUID that compounds every 8 hours; bond ETH for discounted SQUID. Every stake sits in a contract no one can drain.">
-<meta property="og:title" content="SQUID — the (3,3) reserve of Ink">
-<meta property="og:description" content="OHM fork on Ink. Stake, compound every 8h, bond ETH. Stakes held by contract, not by a wallet.">
-<link rel="canonical" href="https://squidink.finance/">
-<meta property="og:url" content="https://squidink.finance/">
-<meta property="og:image" content="https://squidink.finance/og.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://squidink.finance/og.png">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQUID App · stake, bond, compound · Ink</title>
+<meta name="description" content="Stake SQUID to compound every 8 hours, bond ETH for discounted SQUID. The OHM fork on Ink, held by the SquidReserve contract.">
+<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="https://squidink.finance/og.png"><meta name="twitter:image" content="https://squidink.finance/og.png"><link rel="canonical" href="https://squidink.finance/app"><meta property="og:url" content="https://squidink.finance/app">
 <link rel="icon" href="/mark.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/hl.css">
+<style>
+.app{display:grid;grid-template-columns:1fr;gap:14px;padding:18px 0 40px}
+.hero2{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+.apycard{position:relative;overflow:hidden;padding:26px 26px 22px}.apycard:after{content:'';position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(124,77,255,.22),transparent 65%)}
+.apycard .v{font:700 clamp(40px,6vw,64px)/1 var(--sans);letter-spacing:-.03em;color:var(--acc2);margin-top:12px;text-shadow:0 0 40px rgba(182,156,255,.25)}
+.apycard.boosting .v{color:var(--gold)}
+.ringw{display:flex;align-items:center;gap:22px}.ring{--p:0deg;width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--acc) var(--p),var(--p3) 0);display:grid;place-items:center;flex:none}.ring>div{width:86px;height:86px;border-radius:50%;background:var(--p1);display:grid;place-items:center;font:600 20px var(--mono);color:var(--ink)}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stat .l{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.stat .v{font:600 24px var(--sans);letter-spacing:-.01em;margin-top:8px}.stat .s{font:400 12px var(--mono);color:var(--dim);margin-top:6px}
+.tape{max-height:320px;overflow:auto}.trow{display:grid;grid-template-columns:84px 1fr auto 54px;gap:12px;padding:9px 0;border-top:1px solid var(--ln);font-size:13px;align-items:center}.trow:first-child{border-top:0}
+.side{font:600 10.5px var(--mono);letter-spacing:.06em;padding:3px 7px;border-radius:4px;text-align:center}.side.up{background:rgba(62,224,160,.12);color:var(--up)}.side.dn{background:rgba(240,82,107,.12);color:var(--down)}.side.ac{background:rgba(182,156,255,.12);color:var(--acc2)}
+.bar{height:8px;border-radius:99px;background:var(--p3);overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .8s}
+.seg{display:inline-flex;background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:3px;margin:16px 0}.seg button{background:none;border:0;color:var(--dim);font:600 13px var(--sans);padding:8px 18px;border-radius:6px;cursor:pointer}.seg button.on{background:var(--p3);color:var(--ink)}
+.field{display:flex;gap:10px}.ig{flex:1;display:flex;align-items:center;background:var(--bg);border:1px solid var(--ln2);border-radius:8px;padding:0 12px}.ig:focus-within{border-color:var(--acc)}.ig input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:500 18px var(--mono);padding:13px 0;min-width:0}.max{font:600 11px var(--mono);color:var(--acc);cursor:pointer}
+.rows .row{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--ln);font-size:13.5px}.rows .row span{color:var(--dim)}.rows .row b{font:500 13.5px var(--mono)}
+.bignum{font:700 38px var(--sans);letter-spacing:-.02em;color:var(--acc2);margin-top:6px}
+.bonds{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}.bond{background:var(--p2);border:1px solid var(--ln);border-radius:12px;padding:18px;transition:border-color .2s}.bond:hover{border-color:var(--ln2)}
+.bh{display:flex;align-items:center;gap:12px;margin-bottom:14px}.bh h3{font:700 18px var(--sans)}.asset{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 16px var(--sans);background:var(--acc);color:var(--bg)}.asset.usdc{background:#2775ca;color:#fff}.asset.whype{background:var(--p3);color:var(--acc2);border:1px solid var(--acc)}
+.disc{margin-left:auto;font:700 18px var(--mono);color:var(--up)}.dl{font:400 11.5px var(--mono);color:var(--mut);margin-top:3px}
+.br{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--ln);font-size:13px}.br span{color:var(--dim)}
+.bf{display:flex;gap:8px;margin-top:14px}.bf input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--ln2);border-radius:8px;color:var(--ink);font:500 14px var(--mono);padding:11px 12px;outline:0}.bf input:focus{border-color:var(--acc)}.bf button{background:var(--acc);color:var(--bg);border:0;border-radius:8px;font:700 13px var(--sans);padding:0 18px;cursor:pointer}.bf button:hover{background:var(--acc2)}
+.yb{display:grid;grid-template-columns:1.2fr 1fr auto;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--ln);font-size:13.5px}.prog{height:6px;border-radius:99px;background:var(--p3);overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+.brow{display:flex;gap:10px;margin-top:16px}
+.ca{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--ln2);border-radius:10px;background:var(--p1);text-decoration:none;color:var(--ink)}.ca .k{font:600 11px var(--mono);color:var(--acc);letter-spacing:.08em}.ca .v{font:500 13px var(--mono);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ca.pre .v{color:var(--dim)}.ca .cp{background:var(--p3);border:1px solid var(--ln2);color:var(--ink);border-radius:6px;font:600 12px var(--sans);padding:6px 12px;cursor:pointer}
+.rk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:var(--p3);font:600 11px var(--mono);color:var(--acc2);margin-right:4px}
+.app>*,.hero2>*,.g2>*,.g3>*,.g4>*,.bonds>*{min-width:0}.ca .v{min-width:0}
+.hide{display:none!important}.r{text-align:right}.mut{color:var(--mut)}.tl{color:var(--acc2)}
+input[type=range]{accent-color:var(--acc)}
+@media(max-width:980px){.hero2,.g2{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.g3,.bonds{grid-template-columns:1fr}.yb{grid-template-columns:1fr}}
+</style>
+<style>.asset.eth{background:#627eea;color:#fff}.trow a{color:var(--mut)}.trow a:hover{color:var(--acc2)}</style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute">
-  <filter id="brush"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter>
-  <filter id="bleed"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
-</svg>
-
-<header class="top">
-  <a class="brand" href="/"><img src="/mark.svg" alt=""><span>SQUID</span></a>
-  <nav>
-    <a href="#reserve">Reserve</a><a href="#stake">Stake</a><a href="#bond">Bond</a><a href="#how">How it works</a><a href="/docs">Docs</a>
-    <a id="xlink" class="ico" hidden target="_blank" rel="noopener" aria-label="X">𝕏</a>
-    <a id="ghlink" class="ico" hidden target="_blank" rel="noopener" aria-label="GitHub">GH</a>
+<header class="top"><div class="wrap hrow">
+  <a class="logo" href="/"><img src="/mark.svg" alt="" width="26" height="26">SQUID</a>
+  <nav class="tabs">
+    <a class="tab on" data-view="dash">Dashboard</a><a class="tab" data-view="stake">Stake</a><a class="tab" data-view="bond">Bond</a><a class="tab" data-view="calc">Calculator</a><a class="tab" href="/docs">Docs</a>
   </nav>
-  <button id="connect" class="seal-btn">Connect</button>
-</header>
+  <div class="wbox"><span class="net"><i></i>Ink</span><a class="icb" data-x href="https://x.com/SquidOnInk" target="_blank" rel="noopener" aria-label="SQUID on X">𝕏</a><a class="icb" data-gh href="https://github.com/SquidOnInk/squid" target="_blank" rel="noopener" aria-label="SQUID on GitHub"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><button class="btn primary" id="connectBtn">Connect</button></div>
+</div></header>
 
-<main>
-<section class="hero">
-  <div class="vert" aria-hidden="true">墨の準備金</div>
-  <div class="hero-copy">
-    <p class="kicker">An OHM fork on Ink · chain 57073</p>
-    <h1>Ink that<br><em>spreads</em><br>while you sleep.</h1>
-    <p class="lede">Stake <b>$SQUID</b>, hold <b>sSQUID</b>, and your balance grows every eight hours. Bond ETH for SQUID below market. Every stake sits inside the reserve contract on Ink: the team can tune rates, but cannot move a single staked token.</p>
-    <div class="cta"><a href="#stake" class="seal-btn big">Stake SQUID</a><a href="#how" class="ghost">Read the scroll →</a></div>
-  </div>
-  <div class="hero-art" aria-hidden="true">
-    <svg viewBox="0 0 400 420">
-      <g filter="url(#brush)" fill="none" stroke="#160b33" stroke-linecap="round">
-        <circle cx="200" cy="190" r="150" stroke-width="16" stroke-dasharray="860 80" opacity=".92"/>
-      </g>
-      <g filter="url(#brush)" fill="#160b33">
-        <path d="M200 70c-44 0-70 38-70 82 0 30 14 48 30 58-10 22-32 40-58 46 28 6 50-4 66-20 0 28-10 48-28 66 28-4 48-26 54-52 6 26 26 48 54 52-18-18-28-38-28-66 16 16 38 26 66 20-26-6-48-24-58-46 16-10 30-28 30-58 0-44-26-82-70-82z"/>
-      </g>
-      <circle cx="178" cy="150" r="9" fill="#f6f3ff"/><circle cx="222" cy="150" r="9" fill="#f6f3ff"/>
-      <g fill="#160b33" opacity=".5" filter="url(#bleed)"><circle cx="90" cy="360" r="5"/><circle cx="320" cy="380" r="7"/><circle cx="300" cy="60" r="3"/><circle cx="60" cy="120" r="4"/></g>
-      <g transform="translate(318 300) rotate(-8)"><rect width="62" height="62" rx="4" fill="#7132f5"/><text x="31" y="28" text-anchor="middle" font-family="Shippori Mincho" font-weight="800" font-size="19" fill="#f6f3ff">三三</text><text x="31" y="50" text-anchor="middle" font-family="Shippori Mincho" font-weight="800" font-size="15" fill="#f6f3ff">(3,3)</text></g>
-    </svg>
-  </div>
-</section>
+<main class="wrap app">
+  <a class="ca pre" id="ca" href="#bond"><span class="k">$SQUID</span><span class="v" id="caV">launching on Ink</span><button class="cp" id="caCopy" type="button" style="display:none">Copy</button></a>
 
-<hr class="stroke">
+  <!-- DASHBOARD -->
+  <section id="dash" class="app" style="padding:0">
+    <div class="hero2">
+      <div class="card apycard stat"><div class="l">Staking APY</div><div class="v" id="mApy">—</div><div class="s" id="mApyNote">—</div>
+        <div class="row" style="margin-top:18px;gap:10px"><a class="btn primary" href="#stake" onclick="document.querySelector('[data-view=stake]').click();return false">Stake SQUID</a><a class="btn ghost" href="#bond" onclick="document.querySelector('[data-view=bond]').click();return false">Bond ETH</a></div></div>
+      <div class="card ringw"><div class="ring" id="ring"><div id="mRebase">—</div></div><div class="stat"><div class="l">Next rebase</div><div class="v">epoch <span id="mEpoch">0</span></div><div class="s">index <span id="mIndex">—</span> SQUID / share</div><div class="s">next reward <span id="mNextRw">—</span></div><button class="btn ghost" id="rebaseBtn" style="margin-top:10px;padding:7px 12px;display:none">Call rebase()</button></div></div>
+    </div>
+    <div class="g4">
+      <div class="card stat"><div class="l">Treasury</div><div class="v" id="mTreasury">—</div><div class="s" id="mBacking">—</div></div>
+      <div class="card stat"><div class="l">SQUID price</div><div class="v" id="mPrice">—</div><div class="s" id="mMc">—</div></div>
+      <div class="card stat"><div class="l">Total staked</div><div class="v" id="mStaked" style="font-size:20px">—</div><div class="s" id="mRatio">—</div></div>
+      <div class="card stat"><div class="l">Runway</div><div class="v" id="mRunway">—</div><div class="s" id="mFree">reward inventory</div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="ph"><span class="pt">Live tape</span><span class="mono tl" id="stRatioLbl"></span></div><div class="bar"><i id="stBar"></i></div>
+        <div class="tape" id="stRows" style="margin-top:12px"><div class="psub">Every stake, unstake, bond and claim on SquidReserve lands on this tape, read from Ink events.</div></div></div>
+      <div class="card" id="lbPanel" style="display:none"><div class="ph"><span class="pt">Top stakers</span></div><div class="rows" id="lbRows" style="margin-top:8px"></div></div>
+      <div class="card"><div class="ph"><span class="pt">SquidReserve balance sheet</span><a class="mono" id="resLink" target="_blank" rel="noopener">contract ↗</a></div><div class="rows" style="margin-top:8px">
+        <div class="row"><span>Contract holds</span><b id="bHeld">—</b></div><div class="row"><span>Owed to stakers</span><b id="bStk">—</b></div><div class="row"><span>Owed to bonders</span><b id="bOwed">—</b></div><div class="row"><span>Free reward inventory</span><b class="tl" id="bFree">—</b></div><div class="row"><span>Owner can take stakes</span><b class="tl">no, by code</b></div></div></div>
+    </div>
+  </section>
 
-<section id="reserve" class="ledger">
-  <h2><span class="num">一</span> The reserve, read from Ink</h2>
-  <p class="note" id="status">Reading the chain…</p>
-  <div class="cells">
-    <div><label>Staked SQUID</label><b id="m-staked">—</b></div>
-    <div><label>Reward inventory</label><b id="m-free">—</b></div>
-    <div><label>Rate per epoch</label><b id="m-rate">—</b></div>
-    <div><label>APY (compounded, 1095 epochs)</label><b id="m-apy">—</b></div>
-    <div><label>Index</label><b id="m-index">—</b></div>
-    <div><label>Epoch · next rebase</label><b id="m-epoch">—</b></div>
-    <div><label>Owed to bonders</label><b id="m-owed">—</b></div>
-    <div><label>Contract holds</label><b id="m-held">—</b></div>
-  </div>
-  <p class="fine">“Contract holds” is <code>balanceOf(reserve)</code>, read live. It is always at least staked + owed: the contract refuses any withdrawal that would break that. <a id="reserve-link" target="_blank" rel="noopener">View the contract</a></p>
-</section>
+  <!-- STAKE -->
+  <section id="stake" class="hide"><div class="g2">
+    <div class="card"><div class="pt">Stake SQUID</div><div class="psub">Stake into the SquidReserve contract. Your balance compounds every epoch and you can unstake in any block. The first stake asks your wallet to approve SQUID once.</div>
+      <div class="note" id="preStake" style="margin-top:14px">Staking opens the moment SquidReserve goes live on Ink. Bonds open the same block.</div>
+      <div class="seg"><button class="on" id="segStake">Stake</button><button id="segUnstake">Unstake</button></div>
+      <div class="field"><div class="ig"><input id="stakeAmt" type="text" inputmode="decimal" placeholder="0.0"><span class="max" id="stakeMax">MAX</span></div><button class="btn primary" id="stakeBtn">Stake</button></div>
+      <div style="margin-top:22px"><div class="stat"><div class="l">Your staked balance</div></div><div class="bignum" id="yStaked">—</div></div></div>
+    <div class="card"><div class="pt">Your position</div><div class="rows" style="margin-top:8px">
+      <div class="row"><span>Wallet balance</span><b id="yBalance">—</b></div><div class="row"><span>Next reward</span><b class="tl" id="yNext">—</b></div><div class="row"><span>APY</span><b class="tl" id="yApy">—</b></div><div class="row"><span>Next rebase</span><b id="yRebase">—</b></div>
+      <div class="row"><span>ROI · 5 days</span><b class="tl" id="yRoi5">—</b></div><div class="row"><span>ROI · 7 days</span><b class="tl" id="yRoi7">—</b></div><div class="row"><span>ROI · 30 days</span><b class="tl" id="yRoi30">—</b></div><div class="row"><span>ROI · 1 year</span><b class="tl" id="yRoi1y">—</b></div></div></div>
+  </div></section>
 
-<section class="desk">
-  <article id="stake" class="sheet">
-    <h2><span class="num">二</span> Stake</h2>
-    <p class="mine">Wallet <b id="u-wallet">—</b> · sSQUID <b id="u-staked">—</b></p>
-    <div class="field"><input id="stake-amt" inputmode="decimal" placeholder="0.0"><button class="max" data-max="wallet">max</button></div>
-    <div class="row"><button id="do-stake" class="seal-btn">Stake</button><button id="do-unstake" class="ghost-btn">Unstake</button><button id="do-unstake-all" class="ghost-btn">Unstake all</button></div>
-    <p class="fine">Staking asks for one approval the first time. Unstaking is never paused: there is no switch for it in the contract.</p>
-  </article>
-  <article id="bond" class="sheet">
-    <h2><span class="num">三</span> Bond ETH</h2>
-    <p class="mine">Bonds <b id="b-open">—</b> · price <b id="b-price">—</b> · discount <b id="b-disc">—</b> · vest <b id="b-vest">—</b></p>
-    <div class="field"><input id="bond-amt" inputmode="decimal" placeholder="0.0 ETH"><span class="unit">ETH</span></div>
-    <p class="quote">You receive ≈ <b id="b-quote">—</b> SQUID, vesting linearly.</p>
-    <div class="row"><button id="do-bond" class="seal-btn">Bond</button><button id="do-claim" class="ghost-btn">Claim <span id="b-claim">0</span></button></div>
-    <p class="fine">Bond ETH goes to the treasury and buys SQUID liquidity. The SQUID you are owed is reserved in the contract the moment you bond.</p>
-  </article>
-</section>
+  <!-- BOND -->
+  <section id="bond" class="hide">
+    <div class="card"><div class="ph"><span class="pt">Bond marketplace</span><span class="mono mut">SquidReserve · Ink</span></div>
+      <div class="psub">Send ETH to the contract and receive SQUID below market, vesting linearly. The ETH goes to the treasury in the same transaction, and your wallet sets a minimum payout 1% under the quote.</div>
+      <div class="bonds" id="bondCards"></div></div>
+    <div class="card"><div class="pt">Your bonds</div><div id="yourBonds"><div class="psub">No active bonds.</div></div></div>
+  </section>
 
-<hr class="stroke">
-
-<section id="how" class="scroll">
-  <h2><span class="num">四</span> How the ink spreads</h2>
-  <ol>
-    <li><b>Stake.</b> SQUID goes into <code>SquidReserve</code>. You get shares; <code>balanceOf</code> = shares × index.</li>
-    <li><b>Rebase.</b> Every 8 hours anyone can call <code>rebase()</code>. The index rises by the rate, paid from the reward inventory the contract holds. Your sSQUID grows without a claim.</li>
-    <li><b>Compound.</b> At 0.3% an epoch, 1095 epochs a year, 1.003<sup>1095</sup> ≈ 26.5×. That is the (3,3) math: everyone staked, everyone compounding.</li>
-    <li><b>Bond.</b> Pay ETH, get SQUID at a discount, vesting over days. Treasury ETH backs the pool; bonders' SQUID is locked aside for them.</li>
-    <li><b>Can't be drained.</b> The owner key can change rate (capped at 0.5%/epoch) and bond terms, and withdraw only unused reward inventory. Stakes and owed bonds cannot leave except to the staker or bonder.</li>
-  </ol>
-  <div class="faq" id="faq">
-    <details><summary>Why Ink?</summary><p>Ink is Kraken's OP-stack L2: ETH gas, one-second blocks, and no OHM fork yet. SQUID is the first (3,3) reserve there.</p></details>
-    <details><summary>Why “squid”?</summary><p>Squids make ink. Ink is the chain. Disturb one and it clouds the water; stake and it spreads.</p></details>
-    <details><summary>What happens when inventory runs out?</summary><p>Each rebase pays at most what is free in the contract, so the index stops rising before it promises SQUID that is not there. Stakes stay whole.</p></details>
-    <details><summary>Is the code public?</summary><p>Yes, the contract and its tests are open source. Read <code>contracts/src/SquidReserve.sol</code>.</p></details>
-  </div>
-</section>
+  <!-- CALCULATOR -->
+  <section id="calc" class="hide"><div class="card"><div class="pt">Staking calculator</div><div class="psub">Project your SQUID at the current rate. Compounding is per 8-hour epoch.</div>
+    <div class="g2" style="margin-top:18px"><div><div class="stat"><div class="l">SQUID staked</div></div><div class="field" style="margin-top:8px"><div class="ig"><input id="calcAmt" type="text" inputmode="decimal" value="10000"></div></div></div>
+      <div><div class="stat"><div class="l">Days staked · <b id="calcDaysL" class="tl">30</b></div></div><input id="calcDays" type="range" min="1" max="365" value="30" style="width:100%;margin-top:22px"></div></div>
+    <div class="g3" style="margin-top:18px"><div class="card stat" style="background:var(--p2)"><div class="l">Projected SQUID</div><div class="v" id="calcOut">—</div><div class="s" id="calcMult">—</div></div>
+      <div class="card stat" style="background:var(--p2)"><div class="l">Projected value</div><div class="v" id="calcUsd">—</div><div class="s">at $<span id="calcPrice">—</span> / SQUID</div></div>
+      <div class="card stat" style="background:var(--p2)"><div class="l">Profit</div><div class="v tl" id="calcProfit">—</div><div class="s">vs not staking</div></div></div>
+    <p class="note">The projection holds today's rate constant. The APY is paid in more SQUID, so the dollar value moves with the SQUID price.</p></div></section>
 </main>
-
-<footer><span>SQUID · the (3,3) reserve of Ink · squidink.finance</span><span id="foot-ca"></span><a href="/docs">docs</a></footer>
-<div id="toast" hidden></div>
+<div class="toast" id="toast"></div>
+<footer class="foot"><div class="wrap"><div class="logo"><img src="/mark.svg" alt="" width="22" height="22">SQUID</div><p>The (3,3) reserve of Ink, Kraken's L2. Stakes, bonds and rewards live in the SquidReserve contract; this site only reads the chain and asks your wallet to sign. <a href="/">Home</a> · <a href="/docs">Docs</a> · squidink.finance</p></div></footer>
 <script src="/app.js"></script>
 </body>
 </html>

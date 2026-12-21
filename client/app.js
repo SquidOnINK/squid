@@ -1,113 +1,180 @@
-// SQUID front end: reads SquidReserve over JSON-RPC, writes through the injected wallet. No libraries.
-const SEL = {
-  staked: '0b76619b', free: '1370128e', rate: '2c4e722e', index: '2986c0e5', epochNumber: 'f4145a83', nextEpoch: 'aea0e78b',
-  bondOwed: '9233bcaa', bondsOpen: '4b58c535', bondPrice: 'd7ccfb0b', discountBps: '6c1f5633', vestSeconds: '8f77b8c8',
-  maxPayout: 'e0176de8', priceUpdatedAt: 'b11c4eec', squid: '2e10d36c',
-  balanceOf: '70a08231', claimable: '402914f5', allowance: 'dd62ed3e', approve: '095ea7b3',
-  stake: 'a694fc3a', unstake: '2e17de78', unstakeAll: '35322f37', bond: '9940686e', claim: '4e71d92d', rebase: 'af14052c',
-};
-const $ = (id) => document.getElementById(id);
-let C, me = null, S = {};
+// SQUID (3,3) app on Ink: metrics + live rebase from /api/metrics (read from chain), actions signed by your wallet against SquidReserve.
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const SEL = { allowance: 'dd62ed3e', approve: '095ea7b3', stake: 'a694fc3a', unstake: '2e17de78', unstakeAll: '35322f37', bond: '9940686e', claim: '4e71d92d', rebase: 'af14052c' };
+  let M = null, A = null, CFG = null, wallet = localStorage.getItem('squid_w') || '';
+  let anchor = null, stakeMode = 'stake';
+  const isW = (s) => /^0x[a-fA-F0-9]{40}$/.test(s || '');
+  const commas = (n, d) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  const px = (n) => !(n > 0) ? '0' : n >= 1 ? n.toFixed(2) : n >= 0.01 ? n.toFixed(4) : n.toFixed(Math.min(12, 2 - Math.floor(Math.log10(n))));
+  const money = (n) => '$' + (n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n.toFixed(2));
+  const tok = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? commas(n, 0) : commas(n, 2);
+  const pct = (n) => (n * 100).toLocaleString('en-US', { maximumFractionDigits: n < 0.01 ? 3 : 2 }) + '%';
+  const fitApy = (el, n) => { if (!el) return; const t = commas(n, 0) + '%'; el.textContent = t; if (!el.dataset.px) el.dataset.px = parseFloat(getComputedStyle(el).fontSize) || 28; const base = +el.dataset.px; el.style.fontSize = t.length > 12 ? Math.max(17, Math.round(base * 12 / t.length * 1.25)) + 'px' : ''; el.style.overflowWrap = 'anywhere'; };
+  const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
+  const hms = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  function toast(t, err) { const e = $('toast'); e.textContent = t; e.className = 'toast show' + (err ? ' err' : ''); clearTimeout(e._t); e._t = setTimeout(() => (e.className = 'toast'), 3600); }
 
-const pad = (h) => h.replace(/^0x/, '').padStart(64, '0');
-const enc = (sel, ...args) => '0x' + sel + args.map((a) => pad(typeof a === 'bigint' ? a.toString(16) : a)).join('');
-const toWei = (s, d = 18) => { s = String(s).trim(); if (!/^\d*\.?\d*$/.test(s) || !s || s === '.') return 0n; const [i, f = ''] = s.split('.'); return BigInt(i || 0) * 10n ** BigInt(d) + BigInt((f + '0'.repeat(d)).slice(0, d) || 0); };
-const fmt = (w, dp = 2) => { const n = Number(w) / 1e18; return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n.toLocaleString(undefined, { maximumFractionDigits: dp }); };
-const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 5000); };
+  // ---- views ----
+  function show(v) { document.querySelectorAll('.tab[data-view]').forEach((x) => x.classList.toggle('on', x.dataset.view === v)); ['dash', 'stake', 'bond', 'calc'].forEach((s) => $(s).classList.toggle('hide', s !== v)); if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); }
+  document.querySelectorAll('.tab[data-view]').forEach((t) => t.addEventListener('click', () => show(t.dataset.view)));
+  if (['stake', 'bond', 'calc'].includes(location.hash.slice(1))) show(location.hash.slice(1));
 
-async function rpc(method, params) {
-  const r = await fetch(C.chain.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
-}
-const call = (to, data) => rpc('eth_call', [{ to, data }, 'latest']).then((h) => BigInt(h === '0x' ? 0 : h));
-
-async function load() {
-  C = await (await fetch('/api/config')).json();
-  if (C.x) { $('xlink').href = C.x; $('xlink').hidden = false; }
-  if (C.github) { $('ghlink').href = C.github; $('ghlink').hidden = false; }
-  if (!C.reserve) { $('status').textContent = 'The reserve contract is not deployed yet. Numbers appear here the block it is.'; disable(true); return; }
-  $('reserve-link').href = `${C.chain.explorer}/address/${C.reserve}`;
-  if (!C.squid) C.squid = '0x' + (await call(C.reserve, '0x' + SEL.squid)).toString(16).padStart(40, '0');
-  $('foot-ca').textContent = 'CA ' + C.squid;
-  await refresh(); setInterval(refresh, 15000);
-}
-
-async function refresh() {
-  try {
-    const keys = ['staked', 'free', 'rate', 'index', 'epochNumber', 'nextEpoch', 'bondOwed', 'bondsOpen', 'bondPrice', 'discountBps', 'vestSeconds', 'maxPayout', 'priceUpdatedAt'];
-    const vals = await Promise.all(keys.map((k) => call(C.reserve, '0x' + SEL[k])));
-    keys.forEach((k, i) => (S[k] = vals[i]));
-    S.held = await call(C.squid, enc(SEL.balanceOf, C.reserve));
-    const now = Number(BigInt((await rpc("eth_getBlockByNumber", ["latest", false])).timestamp));
-    const r = Number(S.rate) / 1e6;
-    $('m-staked').textContent = fmt(S.staked); $('m-free').textContent = fmt(S.free);
-    $('m-rate').textContent = (r * 100).toFixed(2) + '%';
-    $('m-apy').textContent = r ? Math.round((Math.pow(1 + r, 1095) - 1) * 100).toLocaleString() + '%' : '—';
-    $('m-index').textContent = (Number(S.index) / 1e18).toFixed(4);
-    const left = Math.max(0, Number(S.nextEpoch) - now);
-    $('m-epoch').textContent = `#${S.epochNumber} · ${Math.floor(left / 3600)}h ${Math.floor((left % 3600) / 60)}m`;
-    $('m-owed').textContent = fmt(S.bondOwed); $('m-held').textContent = fmt(S.held);
-    $('status').textContent = `Live from ${C.chain.name} (chain ${C.chain.chainId}), refreshed every 15s.`;
-    const fresh = now <= Number(S.priceUpdatedAt) + 86400;
-    S.bondLive = S.bondsOpen === 1n && fresh;
-    $('b-open').textContent = S.bondLive ? 'open' : 'closed';
-    $('b-price').textContent = S.bondPrice ? fmt(S.bondPrice, 0) + ' / ETH' : '—';
-    $('b-disc').textContent = (Number(S.discountBps) / 100).toFixed(1) + '%';
-    $('b-vest').textContent = (Number(S.vestSeconds) / 86400).toFixed(1) + 'd';
-    quote();
-    if (me) {
-      S.wallet = await call(C.squid, enc(SEL.balanceOf, me));
-      S.mine = await call(C.reserve, enc(SEL.balanceOf, me));
-      S.claim = await call(C.reserve, enc(SEL.claimable, me));
-      $('u-wallet').textContent = fmt(S.wallet); $('u-staked').textContent = fmt(S.mine); $('b-claim').textContent = fmt(S.claim);
-    }
-  } catch (e) { $('status').textContent = 'Could not reach the Ink RPC: ' + e.message; }
-}
-
-function quote() { const w = toWei($('bond-amt').value); $('b-quote').textContent = S.bondPrice && w ? fmt((w * S.bondPrice) / 10n ** 18n) : '—'; }
-function disable(on) { document.querySelectorAll('.sheet button').forEach((b) => (b.disabled = on)); }
-
-async function connect() {
-  if (!window.ethereum) return toast('No wallet found. Install a browser wallet (Rabby, MetaMask, Kraken Wallet).');
-  [me] = await ethereum.request({ method: 'eth_requestAccounts' });
-  const hex = '0x' + C.chain.chainId.toString(16);
-  try { await ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] }); }
-  catch (e) {
-    if (e.code !== 4902) throw e;
-    await ethereum.request({ method: 'wallet_addEthereumChain', params: [{ chainId: hex, chainName: C.chain.name, rpcUrls: [C.chain.rpc], nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, blockExplorerUrls: [C.chain.explorer] }] });
+  // ---- wallet (EIP-6963, Rabby / MetaMask / Kraken first; Phantom's EVM shim skipped) ----
+  function renderWallet() { const b = $('connectBtn'); if (wallet) { b.textContent = short(wallet); b.classList.add('connected'); b.title = 'Disconnect'; } else { b.textContent = 'Connect'; b.classList.remove('connected'); b.title = ''; } }
+  function setWallet(a) {
+    if (a && isW(a)) { wallet = a; localStorage.setItem('squid_w', a); renderWallet(); loadAccount(); }
+    else { wallet = ''; A = null; localStorage.removeItem('squid_w'); renderWallet(); ['yStaked', 'yBalance', 'yNext'].forEach((id) => ($(id).textContent = '—')); renderYourBonds(); }
   }
-  $('connect').textContent = me.slice(0, 6) + '…' + me.slice(-4);
-  refresh();
-}
+  const WALLETS = new Map(); let chosen = null;
+  const isPhantom = (p, info) => !!(p && (p.isPhantom || (info && /phantom/i.test(info.name + ' ' + info.rdns))));
+  window.addEventListener('eip6963:announceProvider', (e) => { const { info, provider } = e.detail || {}; if (info && provider && !isPhantom(provider, info)) WALLETS.set(info.uuid, { info, provider }); });
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  function legacy() { const w = window.ethereum; if (!w) return []; const list = (w.providers && w.providers.length ? w.providers : [w]).filter((p) => !isPhantom(p));
+    return list.map((p) => ({ info: { name: p.isRabby ? 'Rabby' : p.isMetaMask ? 'MetaMask' : 'Browser wallet', rdns: p.isRabby ? 'io.rabby' : p.isMetaMask ? 'io.metamask' : 'legacy', icon: '' }, provider: p })); }
+  const rank = (w) => (/rabby/i.test(w.info.rdns + w.info.name) ? 0 : /metamask/i.test(w.info.rdns + w.info.name) ? 1 : /kraken/i.test(w.info.rdns + w.info.name) ? 2 : 3);
+  function wallets() { const all = WALLETS.size ? [...WALLETS.values()] : legacy(); return all.sort((a, b) => rank(a) - rank(b)); }
+  const EVM = () => chosen || null;
+  const RABBY_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#7084ff"/><path d="M8 19c0-5 4-9 10-9 4 0 6 2 6 4 0 3-4 3-8 3h-2c2 2 5 3 8 2-1 3-4 5-8 5-4 0-6-2-6-5z" fill="#fff"/></svg>');
+  const MM_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#f6851b"/><path d="M7 8l8 6-1.5-3.6zM25 8l-8 6 1.5-3.6zM9 20l2 4 4-1zM23 20l-2 4-4-1zM11 15l5 2 5-2-1 4h-8z" fill="#fff"/></svg>');
+  const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  function menu() { const ws = wallets(), out = [];
+    const has = (re) => ws.find((w) => re.test(w.info.rdns + ' ' + w.info.name));
+    const r = has(/rabby/i), m = has(/metamask/i);
+    out.push(r ? { ...r, info: { ...r.info, icon: r.info.icon || RABBY_ICON } } : { info: { name: 'Rabby', icon: RABBY_ICON }, install: 'https://rabby.io' });
+    out.push(m ? { ...m, info: { ...m.info, icon: m.info.icon || MM_ICON } } : { info: { name: 'MetaMask', icon: MM_ICON }, install: mobile ? 'https://metamask.app.link/dapp/' + location.host + location.pathname : 'https://metamask.io/download/' });
+    for (const w of ws) if (w !== r && w !== m) out.push({ ...w, info: { ...w.info, icon: w.info.icon || '/mark.svg' } }); return out; }
+  function pick() { return new Promise((res) => { const ws = menu();
+    const m = document.createElement('div'); m.className = 'wpick'; m.innerHTML = '<div class="wbox2"><div class="pt">Connect a wallet</div><div class="psub">Ink is an EVM chain: connect with Rabby, MetaMask or Kraken Wallet.</div>' + ws.map((w, i) => '<button data-i="' + i + '"><img src="' + w.info.icon + '" alt="">' + w.info.name + (w.install ? '<span class="inst">' + (mobile && /MetaMask/.test(w.info.name) ? 'open app' : 'install') + ' ↗</span>' : '<span class="inst ok">detected</span>') + '</button>').join('') + '<button class="cx">Cancel</button></div>';
+    document.body.appendChild(m); m.onclick = (e) => { const bt = e.target.closest('button'); if (!bt && e.target !== m) return; m.remove(); const w = bt && bt.dataset.i != null ? ws[+bt.dataset.i] : null;
+      if (w && w.install) { window.open(w.install, '_blank', 'noopener'); return res(null); } res(w); }; }); }
+  async function connect() {
+    const w = await pick(); if (!w) return false; chosen = w.provider;
+    try { const acc = await chosen.request({ method: 'eth_requestAccounts' }); if (acc && isW(acc[0])) { setWallet(acc[0]); toast('Connected ' + w.info.name + ' · ' + short(acc[0])); ensureChain().catch(() => {}); if (chosen.on) chosen.on('accountsChanged', (a) => setWallet(a && a[0])); return true; } }
+    catch (e) { chosen = null; toast('Connection rejected', true); } return false;
+  }
+  $('connectBtn').onclick = async () => { if (wallet) { setWallet(''); chosen = null; toast('Wallet disconnected'); return; } await new Promise((r) => setTimeout(r, 60)); connect(); };
+  setTimeout(async () => { if (!wallet) return; const w = wallets()[0]; if (!w) return; try { const a = await w.provider.request({ method: 'eth_accounts' }); if (a && a.map((x) => x.toLowerCase()).includes(wallet.toLowerCase())) chosen = w.provider; } catch (e) {} }, 400);
+  renderWallet();
 
-async function send(to, data, value = 0n, label = 'Transaction') {
-  if (!me) await connect(); if (!me) return;
-  try {
-    const hash = await ethereum.request({ method: 'eth_sendTransaction', params: [{ from: me, to, data, value: '0x' + value.toString(16) }] });
-    toast(`${label} sent. Waiting for Ink…`);
-    for (let i = 0; i < 60; i++) { const rc = await rpc('eth_getTransactionReceipt', [hash]); if (rc) { toast(rc.status === '0x1' ? `${label} confirmed.` : `${label} reverted.`); break; } await new Promise((r) => setTimeout(r, 1500)); }
-    refresh();
-  } catch (e) { toast(e.message || String(e)); }
-}
+  async function ensureChain() {
+    if (!EVM()) throw new Error('reconnect your wallet to continue');
+    if (!CFG) await loadConfig(); const idHex = '0x' + (+CFG.chainId).toString(16);
+    const cur = await EVM().request({ method: 'eth_chainId' }); if (cur === idHex) return;
+    try { await EVM().request({ method: 'wallet_switchEthereumChain', params: [{ chainId: idHex }] }); }
+    catch (e) { try { await EVM().request({ method: 'wallet_addEthereumChain', params: [{ chainId: idHex, chainName: CFG.chain.name, nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: [CFG.rpcUrl], blockExplorerUrls: [CFG.explorer] }] }); }
+      catch (e2) { throw new Error('switch your wallet to Ink (chain ' + CFG.chainId + ') to continue'); } }
+  }
 
-$('connect').onclick = () => connect().catch((e) => toast(e.message));
-$('bond-amt').oninput = quote;
-document.querySelector('[data-max="wallet"]').onclick = () => { if (S.wallet) $('stake-amt').value = (Number(S.wallet) / 1e18).toString(); };
-$('do-stake').onclick = async () => {
-  const w = toWei($('stake-amt').value); if (!w) return toast('Enter an amount.');
-  if (!me) await connect();
-  const a = await call(C.squid, enc(SEL.allowance, me, C.reserve));
-  if (a < w) await send(C.squid, enc(SEL.approve, C.reserve, (1n << 256n) - 1n), 0n, 'Approval');
-  send(C.reserve, enc(SEL.stake, w), 0n, 'Stake');
-};
-$('do-unstake').onclick = () => { const w = toWei($('stake-amt').value); if (!w) return toast('Enter an amount.'); send(C.reserve, enc(SEL.unstake, w), 0n, 'Unstake'); };
-$('do-unstake-all').onclick = () => send(C.reserve, enc(SEL.unstakeAll), 0n, 'Unstake');
-$('do-bond').onclick = () => {
-  if (!S.bondLive) return toast('Bonds are closed right now.');
-  const w = toWei($('bond-amt').value); if (!w) return toast('Enter ETH.');
-  const min = (w * S.bondPrice / 10n ** 18n) * 99n / 100n; // 1% slippage guard
-  send(C.reserve, enc(SEL.bond, min), w, 'Bond');
-};
-$('do-claim').onclick = () => send(C.reserve, enc(SEL.claim), 0n, 'Claim');
+  // ---- fetch ----
+  async function loadConfig() { try { CFG = await (await fetch('/api/config')).json(); document.querySelectorAll('[data-x]').forEach((a) => CFG.x && (a.href = CFG.x)); document.querySelectorAll('[data-gh]').forEach((a) => CFG.github && (a.href = CFG.github)); } catch (e) {} }
+  async function loadMetrics() { try { const m = await (await fetch('/api/metrics')).json(); if (m.error) return; M = m; reanchor(); renderMetrics(); renderBonds(); renderAccount(); } catch (e) {} }
+  async function loadAccount() { if (!isW(wallet) || !M || !M.live) return; try { const a = await (await fetch('/api/account?w=' + wallet)).json(); if (a.error) return; A = a; reanchor(); renderAccount(); renderYourBonds(); } catch (e) {} }
+  function reanchor() { if (!M || !M.live) return; anchor = { index: M.index, nextIn: M.nextRebaseIn, t: Date.now(), shares: A && A.staked ? A.staked / A.index : 0, totalStaked: M.totalStaked }; }
 
-load();
+  // ---- render ----
+  function renderMetrics() {
+    if (!M) return;
+    if (!M.live) { $('mApy').textContent = 'launching'; $('mApyNote').textContent = 'SquidReserve goes live on Ink at launch'; $('preStake').style.display = ''; return; }
+    fitApy($('mApy'), M.apy); $('mApyNote').textContent = '+' + (M.rate * 100).toFixed(2) + '% per epoch · compounding every 8 hours';
+    $('mTreasury').textContent = M.treasury ? money(M.treasury) : M.treasuryEth.toFixed(3) + ' ETH'; $('mBacking').textContent = M.treasuryEth.toFixed(4) + ' ETH in the treasury on Ink';
+    $('mPrice').textContent = M.price ? '$' + px(M.price) : '—'; $('mMc').textContent = M.marketCap ? 'mcap ' + money(M.marketCap) : 'price appears once the pool is live';
+    $('mRatio').textContent = pct(M.stakingRatio) + ' of supply · ' + (M.stakers || 0) + ' stakers';
+    $('mRunway').textContent = M.runwayDays == null ? '—' : M.runwayDays >= 365 ? (M.runwayDays / 365).toFixed(1) + ' yr' : M.runwayDays >= 1 ? Math.round(M.runwayDays) + ' days' : (M.runwayDays * 24).toFixed(1) + ' h';
+    $('mFree').textContent = tok(M.free) + ' SQUID reward inventory';
+    $('mEpoch').textContent = M.epoch; $('mNextRw').textContent = '+' + tok(M.nextReward) + ' SQUID';
+    $('bHeld').textContent = tok(M.held) + ' SQUID'; $('bStk').textContent = tok(M.totalStaked) + ' SQUID'; $('bOwed').textContent = tok(M.bondOwed) + ' SQUID'; $('bFree').textContent = tok(M.free) + ' SQUID';
+    if (CFG) $('resLink').href = CFG.explorer + '/address/' + M.reserve;
+    fitApy($('yApy'), M.apy);
+    const roi = (d) => Math.pow(1 + M.rate, (d * 86400) / M.rebaseSec) - 1;
+    $('yRoi5').textContent = pct(roi(5)); $('yRoi7').textContent = pct(roi(7)); $('yRoi30').textContent = pct(roi(30)); fitApy($('yRoi1y'), M.apy);
+    if (M.leaderboard && M.leaderboard.length) { $('lbPanel').style.display = 'block'; $('lbRows').innerHTML = M.leaderboard.map((b, i) => `<div class="row"><span><span class="rk">${i + 1}</span> <b class="mono">${b.wallet}</b></span><span><b class="tl">${tok(b.staked)} SQUID</b> <span class="mut">· ${pct(b.share)}</span></span></div>`).join(''); }
+    $('stBar').style.width = Math.min(100, M.stakingRatio * 100).toFixed(2) + '%'; $('stRatioLbl').textContent = pct(M.stakingRatio) + ' staked';
+    if (M.tape && M.tape.length) { const ago = (t) => { if (!t) return ''; const s = Math.max(1, (Date.now() - t) / 1000); return s < 60 ? Math.floor(s) + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd'; };
+      const lab = { stake: ['STAKE', 'up'], unstake: ['UNSTAKE', 'dn'], bond: ['BOND', 'ac'], claim: ['CLAIM', 'ac'] };
+      $('stRows').innerHTML = M.tape.map((e) => { const [l, c] = lab[e.type] || [e.type, '']; const amt = e.type === 'bond' ? e.eth.toFixed(4) + ' ETH → ' + tok(e.amount) : tok(e.amount); return `<div class="trow"><span class="side ${c}">${l}</span><span class="mono">${e.w}</span><span class="mono r">${amt} SQUID</span><a class="r" href="${CFG ? CFG.explorer : ''}/tx/${e.tx}" target="_blank" rel="noopener">${ago(e.t)}</a></div>`; }).join(''); }
+    calc();
+    const bar = $('ca'); bar.classList.remove('pre'); $('caV').textContent = M.mint; $('caCopy').style.display = ''; bar.href = (CFG ? CFG.explorer : 'https://explorer.inkonchain.com') + '/address/' + M.mint; bar.target = '_blank';
+    $('preStake').style.display = 'none';
+  }
+  $('caCopy').onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (!M || !M.mint) return; navigator.clipboard && navigator.clipboard.writeText(M.mint); $('caCopy').textContent = 'Copied'; setTimeout(() => ($('caCopy').textContent = 'Copy'), 1200); };
+  function renderAccount() { if (!A || !M || !M.live) return; $('yBalance').textContent = tok(A.wallet) + ' SQUID'; $('yNext').textContent = '+' + (A.staked * M.rate).toFixed(4) + ' SQUID'; }
+  let bondDrawn = '';
+  function renderBonds() {
+    if (!M || !M.live) { $('bondCards').innerHTML = '<div class="psub">Bonds open the block SquidReserve goes live on Ink.</div>'; return; }
+    const b = M.bonds[0], key = [b.open, b.squidPerEth, b.discount, b.assetUsd, M.price].join('|'); if (key === bondDrawn) return; bondDrawn = key;
+    const typed = ($('bondAmt_eth') || {}).value || '';
+    $('bondCards').innerHTML = `
+      <div class="bond"><div class="bh"><span class="asset eth">Ξ</span><div><h3>ETH</h3><div class="dl">${+b.vestDays.toFixed(2)}-day linear vest · max ${tok(b.maxPayout)} SQUID</div></div><div class="disc">${b.open ? '−' + (b.discount * 100).toFixed(1) + '%' : 'closed'}</div></div>
+        <div class="br"><span>Bond rate</span><b class="mono">${tok(b.squidPerEth)} SQUID / ETH</b></div>
+        <div class="br"><span>Market rate</span><b class="mono">${tok(b.marketPerEth)} SQUID / ETH</b></div>
+        <div class="br"><span>Bond price</span><b class="mono">${b.price ? '$' + px(b.price) : '—'}${M.price ? ' <span class="mut">vs $' + px(M.price) + '</span>' : ''}</b></div>
+        <div class="br"><span>You receive</span><b class="mono tl" id="bondOut_eth">—</b></div>
+        <div class="bf"><input id="bondAmt_eth" type="text" inputmode="decimal" placeholder="ETH amount" value="${typed}"><button data-bond="eth" ${b.open ? '' : 'disabled'}>Bond</button></div>
+      </div>
+      <div class="bond"><div class="bh"><span class="asset">%</span><div><h3>How the quote works</h3><div class="dl">read live from SquidReserve</div></div></div>
+        <div class="psub" style="margin-top:0">Bond rate = market rate ÷ (1 − discount). The owner posts the market rate on-chain and it expires after 24 hours; a stale quote closes the market until it is refreshed. Your ETH goes to the treasury in the same transaction, and the payout is reserved inside the contract so it can never be withdrawn by the owner.</div></div>`;
+    const el = $('bondAmt_eth'), out = () => { const v = parseFloat(el.value) || 0; $('bondOut_eth').textContent = v > 0 ? tok(v * b.squidPerEth) + ' SQUID' : '—'; }; el.addEventListener('input', out); out();
+    $('bondCards').querySelector('[data-bond]').addEventListener('click', doBond);
+  }
+  function renderYourBonds() {
+    if (!A) { $('yourBonds').innerHTML = '<div class="psub">Connect your wallet to see your bonds.</div>'; return; }
+    if (!A.bonds || !A.bonds.length) { $('yourBonds').innerHTML = '<div class="psub">No active bonds yet. Every bond is ETH sent to SquidReserve on Ink.</div>'; return; }
+    $('yourBonds').innerHTML = A.bonds.map((b) => `<div class="yb"><span>${b.market} · <b class="mono">${tok(b.payout)}</b> SQUID</span><div class="prog"><i style="width:${(b.pct * 100).toFixed(0)}%"></i></div><span class="tl mono"><b>${tok(b.claimable)}</b> claimable</span></div>`).join('') +
+      '<div class="brow"><button class="btn primary" id="claimBtn">Claim ' + tok(A.claimable) + ' SQUID</button></div>';
+    $('claimBtn').onclick = () => send(CFG.reserve, enc(SEL.claim), 0n, 'Claim');
+  }
+
+  // ---- transactions ----
+  const pad = (h) => String(h).replace(/^0x/, '').padStart(64, '0');
+  const enc = (sel, ...a) => '0x' + sel + a.map((x) => pad(typeof x === 'bigint' ? x.toString(16) : x)).join('');
+  const units = (amt, dec = 18) => { const s = String(amt).trim(); if (!/^\d*\.?\d*$/.test(s) || !s || s === '.') return 0n; const [i, f = ''] = s.split('.'); return BigInt(i || '0') * 10n ** BigInt(dec) + BigInt((f + '0'.repeat(dec)).slice(0, dec) || '0'); };
+  async function rpc(method, params) { const r = await fetch(CFG.rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result; }
+  async function ready() { if (!M || !M.live) { toast('SquidReserve is not live on Ink yet', true); return false; } if (!wallet || !EVM()) { if (!(await connect())) return false; } await ensureChain(); return true; }
+  async function send(to, data, value = 0n, label = 'Transaction') {
+    try {
+      if (!(await ready())) return false;
+      const hash = await EVM().request({ method: 'eth_sendTransaction', params: [{ from: wallet, to, data, value: '0x' + value.toString(16) }] });
+      toast(label + ' sent · waiting for Ink…');
+      for (let i = 0; i < 90; i++) { await new Promise((r) => setTimeout(r, 1500)); const rc = await rpc('eth_getTransactionReceipt', [hash]); if (rc) { if (rc.status !== '0x1') throw new Error(label + ' reverted'); toast(label + ' confirmed on Ink'); setTimeout(() => { loadMetrics(); loadAccount(); }, 600); return true; } }
+      throw new Error(label + ' not confirmed yet · refresh in a minute');
+    } catch (e) { toast(e && e.message ? e.message.slice(0, 140) : 'transaction rejected', true); return false; }
+  }
+  $('segStake').onclick = () => { stakeMode = 'stake'; $('segStake').classList.add('on'); $('segUnstake').classList.remove('on'); $('stakeBtn').textContent = 'Stake'; };
+  $('segUnstake').onclick = () => { stakeMode = 'unstake'; $('segUnstake').classList.add('on'); $('segStake').classList.remove('on'); $('stakeBtn').textContent = 'Unstake'; };
+  let maxAll = false;
+  $('stakeMax').onclick = () => { if (!A) return; const v = stakeMode === 'stake' ? A.wallet : A.staked; $('stakeAmt').value = String(Math.floor(v * 1e6) / 1e6); maxAll = stakeMode === 'unstake'; };
+  $('stakeAmt').addEventListener('input', () => (maxAll = false));
+  $('stakeBtn').onclick = async () => {
+    const raw = $('stakeAmt').value, w = units(raw); if (!w) return toast('enter an amount', true);
+    if (!(await ready())) return;
+    if (stakeMode === 'stake') {
+      const al = BigInt(await rpc('eth_call', [{ to: M.mint, data: enc(SEL.allowance, wallet, CFG.reserve) }, 'latest']) || 0);
+      if (al < w && !(await send(M.mint, enc(SEL.approve, CFG.reserve, (1n << 256n) - 1n), 0n, 'Approval'))) return;
+      if (await send(CFG.reserve, enc(SEL.stake, w), 0n, 'Stake')) { $('stakeAmt').value = ''; toast('Staked ' + tok(+raw) + ' SQUID · (3,3)'); }
+    } else if (await send(CFG.reserve, maxAll ? enc(SEL.unstakeAll) : enc(SEL.unstake, w), 0n, 'Unstake')) { $('stakeAmt').value = ''; maxAll = false; }
+  };
+  async function doBond() {
+    const b = M && M.bonds && M.bonds[0]; if (!b || !b.open) return toast('bonds are closed right now', true);
+    const raw = ($('bondAmt_eth') || {}).value || '', w = units(raw); if (!w) return toast('enter an ETH amount', true);
+    const quote = w * units(String(b.squidPerEth)) / 10n ** 18n, min = quote * 99n / 100n;
+    if (b.maxPayout && Number(quote) / 1e18 > b.maxPayout) return toast('max per bond is ' + tok(b.maxPayout) + ' SQUID', true);
+    if (await send(CFG.reserve, enc(SEL.bond, min), w, 'Bond')) { $('bondAmt_eth').value = ''; toast('Bonded ' + raw + ' ETH → ' + tok(Number(quote) / 1e18) + ' SQUID vesting'); }
+  }
+  $('rebaseBtn').onclick = () => send(CFG.reserve, enc(SEL.rebase), 0n, 'Rebase');
+
+  // ---- live tick ----
+  function tick() {
+    if (!anchor || !M || !M.live) return; const nextIn = Math.max(0, anchor.nextIn - (Date.now() - anchor.t) / 1000), cds = nextIn > 0 ? hms(nextIn) : 'due';
+    $('mRebase').textContent = cds; $('yRebase').textContent = nextIn > 0 ? hms(nextIn) : 'due · anyone can call rebase()'; $('mIndex').textContent = anchor.index.toFixed(6);
+    $('rebaseBtn').style.display = nextIn > 0 ? 'none' : '';
+    $('mStaked').textContent = tok(anchor.totalStaked) + ' SQUID';
+    if (A) $('yStaked').textContent = (anchor.shares * anchor.index).toFixed(4) + ' SQUID';
+    $('ring').style.setProperty('--p', (1 - nextIn / M.rebaseSec) * 360 + 'deg');
+  }
+  function calc() { if (!M || !M.live) return; const amt = parseFloat($('calcAmt').value) || 0, days = +$('calcDays').value; $('calcDaysL').textContent = days; $('calcPrice').textContent = M.price ? px(M.price) : '—';
+    const out = amt * Math.pow(1 + M.rate, (days * 86400) / M.rebaseSec); $('calcOut').textContent = tok(out) + ' SQUID'; $('calcMult').textContent = (out / (amt || 1)).toFixed(2) + '× your stake'; $('calcUsd').textContent = M.price ? money(out * M.price) : '—'; $('calcProfit').textContent = M.price ? '+' + money((out - amt) * M.price) : '+' + tok(out - amt) + ' SQUID'; }
+  $('calcAmt').addEventListener('input', calc); $('calcDays').addEventListener('input', calc);
+  loadConfig().then(loadMetrics).then(() => { if (wallet) loadAccount(); });
+  setInterval(loadMetrics, 6000); setInterval(() => { if (wallet) loadAccount(); }, 8000); renderYourBonds(); setInterval(tick, 250);
+})();
