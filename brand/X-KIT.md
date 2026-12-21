@@ -22,7 +22,7 @@ OHM fork on Ink · 2,558% APY at launch rate · 3 rebases a day · open source
 SQUID is the OHM fork of Ink, Kraken's L2. Stake $SQUID for sSQUID that compounds every 8 hours (0.3% per epoch, 2,558% APY at the launch rate), or bond ETH for SQUID below market with 5-day vesting. Every stake sits in the SquidReserve contract on Ink: the team key cannot move stakes or pause unstaking.
 ```
 
-Links for the DexScreener form: website https://squidink.finance · X (handle TBD) · GitHub https://github.com/SquidInk/squid
+Links for the DexScreener form: website https://squidink.finance · X (handle TBD) · GitHub https://github.com/SquidOnInk/squid
 
 ## Tweets
 
@@ -345,7 +345,7 @@ $SQUID is open source.
 SquidReserve.sol, the tests (including a fuzz test that the contract always covers every stake), and the site.
 
 Read it before you stake:
-https://github.com/SquidInk/squid
+https://github.com/SquidOnInk/squid
 
 https://squidink.finance/docs
 ```

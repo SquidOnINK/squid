@@ -14,7 +14,7 @@ const config = () => ({
   reserve: process.env.RESERVE_ADDR || '',
   squid: process.env.SQUID_ADDR || '',
   x: process.env.X_URL || '',
-  github: process.env.GITHUB_URL || '',
+  github: process.env.GITHUB_URL || 'https://github.com/SquidOnInk/squid',
 });
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };

@@ -1,7 +1,7 @@
 // SQUID launch tweets and profile copy.  node _studio/tweets.cjs  (prints lengths, fails over 245)  |  --md writes brand/X-KIT.md
 'use strict';
 const fs = require('fs'), path = require('path');
-const U = 'https://squidink.finance', GH = 'https://github.com/SquidInk/squid';
+const U = 'https://squidink.finance', GH = 'https://github.com/SquidOnInk/squid';
 const T = [
   ['Launch film', 'squid-ink-12s.mp4', `Every chain got an OHM fork.\n\nInk didn't. Kraken's L2, ETH gas, 1-second blocks, and no (3,3) reserve.\n\n$SQUID is the OHM fork of Ink. Stake, rebase every 8 hours, bond ETH.\n\n${U}`],
   ['Key art', 'squid-g01-keyart.png', `OHM fork on Ink.\n\nStake $SQUID, hold sSQUID, and your balance goes up three times a day without a single click.\n\nInk that spreads while you sleep.\n\n${U}/#stake`],
