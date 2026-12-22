@@ -31,6 +31,10 @@ const T = [
   ['We are live', 'squid-g14-live.png', `$SQUID is live on Ink, launched on @sentrylauncher.\n\nStaking is open. Bonds are open. The next rebase is under 8 hours away.\n\n2,558% APY at launch rate, treasury coverage live on the site.\n\n${U}/#stake`],
   ['Open source', 'squid-g03-how.png', `$SQUID is open source.\n\nThe server that verifies every stake and bond on Ink, the ledger math and the site are all public.\n\nRead it before you stake:\n${GH}\n\n${U}/docs`],
   ['Thread opener', 'squid-pfp.png', `Ink just got its OHM fork. 🦑\n\n$SQUID: stake, rebase every 8 hours, bond ETH. 2,558% APY at launch rate.\n\nThe 2021 (3,3) play, launching on @sentrylauncher.\n\n${U}`],
+  ['Boost · the rate', 'squid-g17-boost-rate.png', `A normal $SQUID rebase adds 0.30% to your stake.\n\nThe next one adds 1.48%.\n\nThat is 1,000,000,000% APY squeezed into one 8-hour epoch, 4.9x the launch rate, on the OHM fork of Ink.\n\n${U}/app#stake`],
+  ['Boost · 5M example', 'squid-g18-boost-5m.png', `5,000,000 $SQUID staked through one rebase:\n\nLaunch rate: +15,000\nBoosted rate: +74,000\n\n5M is the minimum stake, and the boost covers the next rebase. Be in before the index steps up.\n\n${U}/app#stake`],
+  ['Boost · the exponent', 'squid-g19-boost-math.png', `Where does 1,000,000,000% APY come from?\n\n1.0148^1095 ≈ 10,000,000x\n\n1.48% a rebase, 3 a day, if it held all year. The boost covers the next rebase, then $SQUID goes back to 2,558%.\n\n${U}/docs#rebase`],
+  ['Docs + GitHub', 'squid-g20-docs-github.png', `Do your homework on $SQUID.\n\nDocs: how rebases, bonds, custody and payouts work.\n${U}/docs\n\nGitHub: the code that checks every deposit on Ink and runs the index.\n${GH}`],
 ];
 const BIOS = [
   `The OHM fork of Ink. Stake $SQUID, compound every 8 hours, bond ETH. Treasury coverage live. squidink.finance`,

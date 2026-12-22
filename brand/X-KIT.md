@@ -417,3 +417,56 @@ The 2021 (3,3) play, launching on @sentrylauncher.
 
 https://squidink.finance
 ```
+
+### 29. Boost · the rate
+Attach: `brand/squid-g17-boost-rate.png`
+
+```
+A normal $SQUID rebase adds 0.30% to your stake.
+
+The next one adds 1.48%.
+
+That is 1,000,000,000% APY squeezed into one 8-hour epoch, 4.9x the launch rate, on the OHM fork of Ink.
+
+https://squidink.finance/app#stake
+```
+
+### 30. Boost · 5M example
+Attach: `brand/squid-g18-boost-5m.png`
+
+```
+5,000,000 $SQUID staked through one rebase:
+
+Launch rate: +15,000
+Boosted rate: +74,000
+
+5M is the minimum stake, and the boost covers the next rebase. Be in before the index steps up.
+
+https://squidink.finance/app#stake
+```
+
+### 31. Boost · the exponent
+Attach: `brand/squid-g19-boost-math.png`
+
+```
+Where does 1,000,000,000% APY come from?
+
+1.0148^1095 ≈ 10,000,000x
+
+1.48% a rebase, 3 a day, if it held all year. The boost covers the next rebase, then $SQUID goes back to 2,558%.
+
+https://squidink.finance/docs#rebase
+```
+
+### 32. Docs + GitHub
+Attach: `brand/squid-g20-docs-github.png`
+
+```
+Do your homework on $SQUID.
+
+Docs: how rebases, bonds, custody and payouts work.
+https://squidink.finance/docs
+
+GitHub: the code that checks every deposit on Ink and runs the index.
+https://github.com/SquidOnInk/squid
+```
