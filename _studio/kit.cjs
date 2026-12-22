@@ -58,10 +58,10 @@ const G = {
         <img src="${s}" style="width:260px;height:260px;border-radius:50%;box-shadow:0 24px 60px rgba(20,80,60,.3)"></div>
        <div class="h" style="left:0;right:0;width:auto;top:470px;text-align:center;font-size:92px">$SQUID launches on <em>Sentry.</em></div>
        <div class="p" style="left:0;right:0;width:auto;top:610px;text-align:center;font-size:30px">The OHM fork of Ink goes live on Sentry, the launchpad on Ink.</div>` + FOOT(), 'rgba(246,243,255,.72)'); }],
-  'squid-g16-boost': [W, H, () => page(W, H, { x: 0.8, y: 0.5, n: 12, spread: 1.25, power: 1.3 }, chip('APY boost · 2 hours') +
+  'squid-g16-boost': [W, H, () => page(W, H, { x: 0.8, y: 0.5, n: 12, spread: 1.25, power: 1.3 }, chip('APY boost · live now') +
     h('<em>1,000,000,000%</em>', 170, 128, 1200) + h('APY on staked $SQUID.', 360, 78, 1300) +
-    p('For two hours, covering the next rebase. Stake before it lands and that epoch pays about five times the normal reward.', 500, 900, 32) +
-    `<div style="position:absolute;left:70px;top:615px;display:flex;gap:18px">` + [['2h', 'boost window'], ['1', 'rebase inside it'], ['~5×', 'that epoch\'s reward']].map(([a, b]) => `<div class="pan" style="position:static;width:250px;height:118px"><div style="padding:18px 26px">` + big(a, 56) + sub(b) + '</div></div>').join('') + '</div>' + art(360, 60, 300) + FOOT())],
+    p('Live now, through the next rebase. Stake before it lands and that epoch pays about five times the normal reward.', 500, 900, 32) +
+    `<div style="position:absolute;left:70px;top:615px;display:flex;gap:18px">` + [['Now', 'boost is live'], ['1', 'rebase inside it'], ['~5×', 'that epoch\'s reward']].map(([a, b]) => `<div class="pan" style="position:static;width:250px;height:118px"><div style="padding:18px 26px">` + big(a, 56) + sub(b) + '</div></div>').join('') + '</div>' + art(360, 60, 300) + FOOT())],
 };
 (async () => {
   const only = process.argv[2], names = Object.keys(G).filter((n) => !only || n.includes(only)); const c = await open('about:blank', W, H, 9871);
