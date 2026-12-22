@@ -17,7 +17,7 @@ const DATA_PATH = process.env.DATA_PATH || (fs.existsSync('/data') ? '/data/squi
 // $SQUID on Ink. Staking opens the instant this is known: set ISLE_MINT, or POST /api/admin/mint (no redeploy, persisted).
 // PAUSE switch: no new stakes or bonds while paused (env DEPOSITS_PAUSED=1 or /api/admin/pause?key=…&on=1). Off by default.
 let PAUSED = process.env.DEPOSITS_PAUSED === '1';
-let ISLE_MINT = (process.env.SQUID_ADDR || '').toLowerCase(), MINT_DEC = +(process.env.SQUID_DECIMALS || 18);
+let ISLE_MINT = (process.env.SQUID_ADDR || '0xd2041D0186daa6D7F0452b53E2b0Fc4F3DAAA857').toLowerCase(), MINT_DEC = +(process.env.SQUID_DECIMALS || 18);
 // staking custody: real $SQUID deposits land here (key held offline by the operator — never on this server)
 const TREASURY_WALLET = process.env.TREASURY_WALLET || '0x24f30E9aD1c24883Deb54F0E30b46Bdd358cE95B';
 const EXPLORER = process.env.EXPLORER || 'https://explorer.inkonchain.com';
