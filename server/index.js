@@ -22,7 +22,7 @@ let ISLE_MINT = (process.env.SQUID_ADDR || '0xd2041D0186daa6D7F0452b53E2b0Fc4F3D
 const TREASURY_WALLET = process.env.TREASURY_WALLET || '0x24f30E9aD1c24883Deb54F0E30b46Bdd358cE95B';
 const EXPLORER = process.env.EXPLORER || 'https://explorer.inkonchain.com';
 const ADMIN_KEY = process.env.ADMIN_KEY || '';  // set to enable /api/withdrawals admin export
-const MIN_STAKE = +(process.env.MIN_STAKE || 1000);  // minimum $SQUID per stake deposit
+const MIN_STAKE = +(process.env.MIN_STAKE || 5000000);  // minimum $SQUID per stake deposit
 const LOCK_SEC = +(process.env.LOCK_SEC || 3600);      // stake lock: must stay staked at least this long before unstaking
 // Ink mainnet — balances are read here directly so the app shows the truth
 // no matter which chain the user's wallet is parked on.
