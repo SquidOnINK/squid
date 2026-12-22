@@ -3,7 +3,12 @@
 const fs = require('fs'), path = require('path');
 const U = 'https://squidink.finance', GH = 'https://github.com/SquidOnInk/squid';
 const T = [
-  ['Launch film', 'squid-ink-12s.mp4', `Every chain got an OHM fork.\n\nInk didn't. Kraken's L2, ETH gas, 1-second blocks, and no (3,3) reserve.\n\n$SQUID is the OHM fork of Ink. Stake, rebase every 8 hours, bond ETH.\n\n${U}`],
+  ['Sentry launch', 'squid-g15-sentry.png', `$SQUID is launching on @sentrylauncher, the launchpad on Ink.\n\nThe OHM fork of Ink: stake, rebase every 8 hours, bond ETH. 2,558% APY at the launch rate.\n\nOlympus ran this play to a $4.35B market cap. Ink gets its turn.\n\n${U}`],
+  ['Sentry · the math', 'squid-g06-apy.png', `Ink's OHM fork picked its launchpad.\n\n$SQUID goes live on @sentrylauncher. Buy on Sentry, stake on squidink.finance, and your balance compounds 3 times a day.\n\n1.003^1095 ≈ 26.6x a year at the launch rate.\n\n${U}/#stake`],
+  ['Sentry · launch day', 'squid-g11-start.png', `Launch day plan for $SQUID:\n\n1. Buy on @sentrylauncher\n2. Stake at squidink.finance\n3. First rebase within 8 hours\n4. Bond ETH below market once the pool prices\n\nThe (3,3) reserve of Ink.\n\n${U}/app`],
+  ['Sentry · market caps', 'squid-g10-mcap.png', `Wonderland hit $2.08B on Avalanche. Olympus hit $4.35B on Ethereum.\n\nInk never had its OHM fork.\n\n$SQUID launches on @sentrylauncher. 8-hour epochs, 0.3% each, ETH bonds.\n\n${U}`],
+  ['Sentry · teaser', 'squid-g15-sentry.png', `Sentry is where Ink launches. SQUID is what Ink stakes.\n\n$SQUID on @sentrylauncher: buy it, stake it, watch the index step up every 8 hours.\n\nCA drops on launch day.\n\n${U}/#how`],
+  ['Launch film', 'squid-ink-12s.mp4', `Every chain got an OHM fork.\n\nInk didn't. Kraken's L2, ETH gas, 1-second blocks, and no (3,3) reserve.\n\n$SQUID is the OHM fork of Ink, launching on @sentrylauncher. Stake, rebase every 8 hours, bond ETH.\n\n${U}`],
   ['Key art', 'squid-g01-keyart.png', `OHM fork on Ink.\n\nStake $SQUID, hold sSQUID, and your balance goes up three times a day without a single click.\n\nInk that spreads while you sleep.\n\n${U}/#stake`],
   ['APY film', 'squid-apy-11s.mp4', `0.3% per epoch.\n3 epochs a day.\n1,095 epochs a year.\n\n1.003^1095 ≈ 26.6x.\n\nThat is 2,558% APY on $SQUID at the launch rate, compounding on Ink.\n\n${U}/app`],
   ['The math', 'squid-g06-apy.png', `The whole (3,3) pitch is one exponent.\n\nSQUID pays 0.3% every 8 hours. Compounded, that is 2,558% APY.\n\nOlympus ran this exact play to a $4.35B market cap.\n\n${U}/docs#rebase`],
@@ -21,11 +26,11 @@ const T = [
   ['How it works', 'squid-g03-how.png', `Three moving parts:\n\nStake: SQUID to the treasury, your stake is booked.\nRebase: +0.3% every 8 hours.\nBond: ETH in, discounted SQUID out.\n\nAll of it on Ink.\n\n${U}/docs`],
   ['Why Ink', 'squid-g13-ink.png', `Why Ink?\n\nKraken built it. ETH is the gas and the bond asset. 1-second blocks, cents per tx, OP Stack.\n\nEverything an OHM fork needs, and nobody had built one.\n\n${U}`],
   ['The name', 'squid-g02-name.png', `Squids make ink.\n\nInk is the chain.\n\n$SQUID is the reserve that spreads across it, one rebase at a time.\n\nOHM fork. 8-hour epochs. 2,558% APY at launch rate.\n\n${U}/#faq`],
-  ['Getting started', 'squid-g11-start.png', `Four steps to staked:\n\n1. Bridge ETH to Ink\n2. Connect Rabby, MetaMask or Kraken Wallet\n3. Stake $SQUID or bond ETH\n4. Sleep\n\nStep 4 is where it compounds.\n\n${U}/#stake`],
+  ['Getting started', 'squid-g11-start.png', `Four steps to staked:\n\n1. Bridge ETH to Ink\n2. Buy $SQUID on @sentrylauncher\n3. Stake it or bond ETH\n4. Sleep\n\nStep 4 is where it compounds.\n\n${U}/#stake`],
   ['Numbers', 'squid-g12-numbers.png', `$SQUID by the numbers:\n\n8h epochs\n3 rebases a day\n2,558% APY at launch rate\n8% bond discount\n5-day bond vesting\nlive treasury coverage\n\n${U}/docs`],
-  ['We are live', 'squid-g14-live.png', `$SQUID is live on Ink.\n\nStaking is open. Bonds are open. The next rebase is under 8 hours away.\n\nThe OHM fork of Ink, 2,558% APY at launch rate, treasury coverage live on the site.\n\n${U}/#stake`],
+  ['We are live', 'squid-g14-live.png', `$SQUID is live on Ink, launched on @sentrylauncher.\n\nStaking is open. Bonds are open. The next rebase is under 8 hours away.\n\n2,558% APY at launch rate, treasury coverage live on the site.\n\n${U}/#stake`],
   ['Open source', 'squid-g03-how.png', `$SQUID is open source.\n\nThe server that verifies every stake and bond on Ink, the ledger math and the site are all public.\n\nRead it before you stake:\n${GH}\n\n${U}/docs`],
-  ['Thread opener', 'squid-pfp.png', `Ink just got its OHM fork. 🦑\n\n$SQUID: stake, rebase every 8 hours, bond ETH. 2,558% APY at launch rate.\n\nThe 2021 (3,3) play, on Kraken's chain.\n\n${U}`],
+  ['Thread opener', 'squid-pfp.png', `Ink just got its OHM fork. 🦑\n\n$SQUID: stake, rebase every 8 hours, bond ETH. 2,558% APY at launch rate.\n\nThe 2021 (3,3) play, launching on @sentrylauncher.\n\n${U}`],
 ];
 const BIOS = [
   `The OHM fork of Ink. Stake $SQUID, compound every 8 hours, bond ETH. Treasury coverage live. squidink.finance`,

@@ -26,7 +26,75 @@ Links for the DexScreener form: website https://squidink.finance · X https://x.
 
 ## Tweets
 
-### 1. Launch film
+### 1. Sentry launch
+Attach: `brand/squid-g15-sentry.png`
+
+```
+$SQUID is launching on @sentrylauncher, the launchpad on Ink.
+
+The OHM fork of Ink: stake, rebase every 8 hours, bond ETH. 2,558% APY at the launch rate.
+
+Olympus ran this play to a $4.35B market cap. Ink gets its turn.
+
+https://squidink.finance
+```
+
+### 2. Sentry · the math
+Attach: `brand/squid-g06-apy.png`
+
+```
+Ink's OHM fork picked its launchpad.
+
+$SQUID goes live on @sentrylauncher. Buy on Sentry, stake on squidink.finance, and your balance compounds 3 times a day.
+
+1.003^1095 ≈ 26.6x a year at the launch rate.
+
+https://squidink.finance/#stake
+```
+
+### 3. Sentry · launch day
+Attach: `brand/squid-g11-start.png`
+
+```
+Launch day plan for $SQUID:
+
+1. Buy on @sentrylauncher
+2. Stake at squidink.finance
+3. First rebase within 8 hours
+4. Bond ETH below market once the pool prices
+
+The (3,3) reserve of Ink.
+
+https://squidink.finance/app
+```
+
+### 4. Sentry · market caps
+Attach: `brand/squid-g10-mcap.png`
+
+```
+Wonderland hit $2.08B on Avalanche. Olympus hit $4.35B on Ethereum.
+
+Ink never had its OHM fork.
+
+$SQUID launches on @sentrylauncher. 8-hour epochs, 0.3% each, ETH bonds.
+
+https://squidink.finance
+```
+
+### 5. Sentry · teaser
+Attach: `brand/squid-g15-sentry.png`
+
+```
+Sentry is where Ink launches. SQUID is what Ink stakes.
+
+$SQUID on @sentrylauncher: buy it, stake it, watch the index step up every 8 hours.
+
+CA drops on launch day.
+
+https://squidink.finance/#how
+```
+
+### 6. Launch film
 Attach: `brand/squid-ink-12s.mp4`
 
 ```
@@ -34,12 +102,12 @@ Every chain got an OHM fork.
 
 Ink didn't. Kraken's L2, ETH gas, 1-second blocks, and no (3,3) reserve.
 
-$SQUID is the OHM fork of Ink. Stake, rebase every 8 hours, bond ETH.
+$SQUID is the OHM fork of Ink, launching on @sentrylauncher. Stake, rebase every 8 hours, bond ETH.
 
 https://squidink.finance
 ```
 
-### 2. Key art
+### 7. Key art
 Attach: `brand/squid-g01-keyart.png`
 
 ```
@@ -52,7 +120,7 @@ Ink that spreads while you sleep.
 https://squidink.finance/#stake
 ```
 
-### 3. APY film
+### 8. APY film
 Attach: `brand/squid-apy-11s.mp4`
 
 ```
@@ -67,7 +135,7 @@ That is 2,558% APY on $SQUID at the launch rate, compounding on Ink.
 https://squidink.finance/app
 ```
 
-### 4. The math
+### 9. The math
 Attach: `brand/squid-g06-apy.png`
 
 ```
@@ -80,7 +148,7 @@ Olympus ran this exact play to a $4.35B market cap.
 https://squidink.finance/docs#rebase
 ```
 
-### 5. Compounding
+### 10. Compounding
 Attach: `brand/squid-g05-compound.png`
 
 ```
@@ -96,7 +164,7 @@ No claiming. No restaking. The index does it.
 https://squidink.finance/#stake
 ```
 
-### 6. Rebase film
+### 11. Rebase film
 Attach: `brand/squid-rebase-11s.mp4`
 
 ```
@@ -109,7 +177,7 @@ Every 8 hours the index steps up and every staker's balance steps up with it.
 https://squidink.finance/docs#rebase
 ```
 
-### 7. Three paydays
+### 12. Three paydays
 Attach: `brand/squid-g04-rebase.png`
 
 ```
@@ -122,7 +190,7 @@ The index rises, sSQUID = shares × index, your balance rises with it. Nothing t
 https://squidink.finance/docs#rebase
 ```
 
-### 8. Market caps film
+### 13. Market caps film
 Attach: `brand/squid-mcap-12s.mp4`
 
 ```
@@ -138,7 +206,7 @@ Ink's OHM fork is $SQUID. Day one.
 https://squidink.finance
 ```
 
-### 9. Market caps
+### 14. Market caps
 Attach: `brand/squid-g10-mcap.png`
 
 ```
@@ -152,7 +220,7 @@ Ink's is $SQUID, and it is early.
 https://squidink.finance
 ```
 
-### 10. Treasury
+### 15. Treasury
 Attach: `brand/squid-g12-numbers.png`
 
 ```
@@ -165,7 +233,7 @@ The site shows the wallet's live balance against everything stakers are owed.
 https://squidink.finance/#treasury
 ```
 
-### 11. Bond film
+### 16. Bond film
 Attach: `brand/squid-bond-12s.mp4`
 
 ```
@@ -181,7 +249,7 @@ Your SQUID is booked the second your ETH lands.
 https://squidink.finance/#bond
 ```
 
-### 12. Bonds
+### 17. Bonds
 Attach: `brand/squid-g07-bonds.png`
 
 ```
@@ -194,7 +262,7 @@ Cheaper SQUID for you, deeper treasury for every staker.
 https://squidink.finance/#bond
 ```
 
-### 13. (3,3) film
+### 18. (3,3) film
 Attach: `brand/squid-33-11s.mp4`
 
 ```
@@ -207,7 +275,7 @@ Sell and sell is (-3,-3). Everyone knows which square they want.
 https://squidink.finance/#how
 ```
 
-### 14. Game theory
+### 19. Game theory
 Attach: `brand/squid-g09-33.png`
 
 ```
@@ -220,7 +288,7 @@ That was the meme that built a $8.03B sector in 2021. On Ink it starts with $SQU
 https://squidink.finance/#how
 ```
 
-### 15. How it works film
+### 20. How it works film
 Attach: `brand/squid-how-10s.mp4`
 
 ```
@@ -235,7 +303,7 @@ Then again. 1,095 times a year.
 https://squidink.finance/#how
 ```
 
-### 16. How it works
+### 21. How it works
 Attach: `brand/squid-g03-how.png`
 
 ```
@@ -250,7 +318,7 @@ All of it on Ink.
 https://squidink.finance/docs
 ```
 
-### 17. Why Ink
+### 22. Why Ink
 Attach: `brand/squid-g13-ink.png`
 
 ```
@@ -263,7 +331,7 @@ Everything an OHM fork needs, and nobody had built one.
 https://squidink.finance
 ```
 
-### 18. The name
+### 23. The name
 Attach: `brand/squid-g02-name.png`
 
 ```
@@ -278,15 +346,15 @@ OHM fork. 8-hour epochs. 2,558% APY at launch rate.
 https://squidink.finance/#faq
 ```
 
-### 19. Getting started
+### 24. Getting started
 Attach: `brand/squid-g11-start.png`
 
 ```
 Four steps to staked:
 
 1. Bridge ETH to Ink
-2. Connect Rabby, MetaMask or Kraken Wallet
-3. Stake $SQUID or bond ETH
+2. Buy $SQUID on @sentrylauncher
+3. Stake it or bond ETH
 4. Sleep
 
 Step 4 is where it compounds.
@@ -294,7 +362,7 @@ Step 4 is where it compounds.
 https://squidink.finance/#stake
 ```
 
-### 20. Numbers
+### 25. Numbers
 Attach: `brand/squid-g12-numbers.png`
 
 ```
@@ -310,20 +378,20 @@ live treasury coverage
 https://squidink.finance/docs
 ```
 
-### 21. We are live
+### 26. We are live
 Attach: `brand/squid-g14-live.png`
 
 ```
-$SQUID is live on Ink.
+$SQUID is live on Ink, launched on @sentrylauncher.
 
 Staking is open. Bonds are open. The next rebase is under 8 hours away.
 
-The OHM fork of Ink, 2,558% APY at launch rate, treasury coverage live on the site.
+2,558% APY at launch rate, treasury coverage live on the site.
 
 https://squidink.finance/#stake
 ```
 
-### 22. Open source
+### 27. Open source
 Attach: `brand/squid-g03-how.png`
 
 ```
@@ -337,7 +405,7 @@ https://github.com/SquidOnInk/squid
 https://squidink.finance/docs
 ```
 
-### 23. Thread opener
+### 28. Thread opener
 Attach: `brand/squid-pfp.png`
 
 ```
@@ -345,7 +413,7 @@ Ink just got its OHM fork. 🦑
 
 $SQUID: stake, rebase every 8 hours, bond ETH. 2,558% APY at launch rate.
 
-The 2021 (3,3) play, on Kraken's chain.
+The 2021 (3,3) play, launching on @sentrylauncher.
 
 https://squidink.finance
 ```
